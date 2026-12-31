@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Docker Compose to Kubernetes Migration Checklist: Memory Units, Subnets & CORS</title>
+  <meta name="description" content="Preventing CMD-SHELL failures, binary Mi/Gi vs decimal M/G OOMKills, RFC 1123 volume errors, Pod CIDR overlaps, ReDoS ingress rules, and CORS preflight bugs.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Docker Compose to Kubernetes Migration Checklist: Memory Units, Subnets & CORS">
+  <meta property="og:description" content="Preventing CMD-SHELL failures, binary Mi/Gi vs decimal M/G OOMKills, RFC 1123 volume errors, Pod CIDR overlaps, ReDoS ingress rules, and CORS preflight bugs.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Docker Compose to Kubernetes Migration Checklist: Memory Units, Subnets & CORS","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/" aria-current="page">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Infrastructure &amp; networking checklist</span>
+        <span>Updated 2026-12-31</span>
+        <span>CLIs: <a href="https://github.com/JangYS0/redos-lint">redos-lint</a>, <a href="https://github.com/JangYS0/uuidv7-inspect">uuidv7-inspect</a></span>
+      </div>
+      <h1>Production Checklist: Translating Docker Compose to Kubernetes, Subnets &amp; Ingress</h1>
+      <p>Catching five runtime manifest bugs before staging deployment, plus cgroup v2 memory sizing, cron schedule verification, and ReDoS-safe Ingress regex routing.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Five Compose-to-Kubernetes Manifest Rules</h2>
+        <ol>
+          <li><strong>Wrap shell operators in <code>/bin/sh -c</code>:</strong> Compose string commands containing <code>&amp;&amp;</code>, <code>||</code>, or <code>$VAR</code> and <code>CMD-SHELL</code> healthchecks must emit explicit <code>["/bin/sh", "-c", "..."]</code> arrays in Pod <code>command</code> and <code>livenessProbe.exec</code>.</li>
+          <li><strong>Convert memory suffixes to binary <code>Ki</code> / <code>Mi</code> / <code>Gi</code>:</strong> Compose <code>512m</code> equals <code>512 MiB</code>; Kubernetes lowercase <code>512m</code> means <code>0.512 bytes</code> and uppercase <code>2G</code> is 7% smaller than <code>2Gi</code>. See our <a href="https://global-utils.com/en/blog/kubernetes-oomkilled-crashloopbackoff-cgroup-v2-profiling">Kubernetes OOMKilled &amp; cgroup v2 Memory Profiling Postmortem</a>.</li>
+          <li><strong>Slugify bind-mount volume names to RFC 1123 DNS labels:</strong> Strip dots and underscores (<code>./config/nginx.conf</code> &rarr; <code>config-nginx-conf</code>) and preserve <code>:ro</code> as <code>readOnly: true</code>.</li>
+          <li><strong>Keep <code>127.0.0.1:5432:5432</code> internal as <code>ClusterIP</code>:</strong> Parse 3-part port strings as <code>[hostIp:]published:target</code> and never promote loopback-bound databases to <code>LoadBalancer</code>.</li>
+          <li><strong>Audit Ingress path regexes for catastrophic backtracking:</strong> Nested quantifiers in NGINX Ingress annotations can stall worker threads at 100% CPU—lint patterns first with <a href="https://github.com/JangYS0/redos-lint">redos-lint</a>, <a href="https://global-utils.com/en/regex-visualizer">Regex Railroad Visualizer</a>, and our <a href="https://global-utils.com/en/blog/ingress-redos-catastrophic-backtracking-postmortem">Ingress ReDoS Postmortem</a>.</li>
+        </ol>
+
+        <h2>2. Interactive RFC 9562 UUIDv7 48-Bit Epoch Decoder</h2>
+        <p>When inspecting distributed trace IDs or Kubernetes job correlation keys, verify the embedded UTC millisecond timestamp locally:</p>
+        <div class="instrument" style="margin-block: 16px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">UUIDv7 timestamp &amp; version inspector</h3>
+            <span class="instrument-tag">RFC 9562</span>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="uuidv7-input">UUID string</label>
+            <input id="uuidv7-input" type="text" value="01941b4e-7c00-7a12-9b34-56789abcdef0">
+          </div>
+          <div class="readout-row">
+            <div><div class="readout-label">Detected version</div><div id="uuidv7-ver" class="readout-val">v7</div></div>
+            <div style="grid-column: span 2;"><div class="readout-label">Decoded UTC timestamp (48-bit Unix ms)</div><div id="uuidv7-iso" class="readout-val" style="font-size:0.95rem;">-</div></div>
+          </div>
+        </div>
+
+        <h2>3. Companion Infrastructure, Frontend &amp; Document Utilities</h2>
+        <ul>
+          <li><strong>Manifest &amp; Network Calculators:</strong> <a href="https://global-utils.com/en/docker-to-k8s">Docker Compose to Kubernetes Converter</a>, <a href="https://global-utils.com/en/cidr-calculator">IPv4 CIDR &amp; VPC Subnet Splitter</a>, <a href="https://global-utils.com/en/cors-simulator">Interactive CORS Preflight Simulator</a>, <a href="https://global-utils.com/en/cron-generator">Cron Generator</a>, and <a href="https://global-utils.com/en/cron-explainer">Natural-Language Cron Schedule Explainer</a>.</li>
+          <li><strong>UI &amp; Asset Precision Tools:</strong> <a href="https://global-utils.com/en/tailwind-v4-theme">Tailwind CSS v4 OKLCH Palette Studio</a>, <a href="https://global-utils.com/en/contrast-checker">WCAG AA/AAA Contrast Checker</a>, <a href="https://global-utils.com/en/px-rem-converter">CSS Px to Rem Converter</a>, <a href="https://global-utils.com/en/svg-converter">SVG Cleaner &amp; React/Vue Component Converter</a>, <a href="https://global-utils.com/en/image-target-size">Exact-KB Image Compressor</a>, and <a href="https://global-utils.com/en/pdf-editor">In-Browser PDF Page Editor</a>.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Infra tools">
+        <h2>Infra &amp; DevOps suite</h2>
+        <ul class="aside-list">
+          <li><a href="https://global-utils.com/en/docker-to-k8s">Docker Compose to K8s</a></li>
+          <li><a href="https://global-utils.com/en/cidr-calculator">IPv4 CIDR Calculator</a></li>
+          <li><a href="https://global-utils.com/en/cors-simulator">CORS Preflight Simulator</a></li>
+          <li><a href="https://global-utils.com/en/cron-explainer">Cron Schedule Explainer</a></li>
+          <li><a href="https://global-utils.com/en/regex-visualizer">Regex AST Visualizer</a></li>
+          <li><a href="https://global-utils.com/en/tailwind-v4-theme">Tailwind v4 OKLCH Studio</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

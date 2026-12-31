@@ -1,0 +1,19 @@
+# Yunseok Jang (JangYS0) — Systems Engineering Lab & Open-Source CLI Hub
+
+> Technical documentation, reproducible formulas, and interactive client-side benchmarks for 10 zero-dependency MIT developer CLIs and Java 21 / Spring Boot financial payment reference architecture, paired with client-side browser diagnostics on NerdKit (https://global-utils.com).
+
+## Benchmarks & Architecture Guides
+
+- [Overview & Interactive KV-Cache Sizer](https://jangys0.github.io/): Catalog of 10 zero-dependency diagnostic CLIs and live GQA vs DeepSeek MLA 576-dim GPU VRAM calculator.
+- [2026 Open-Weights LLM KV-Cache & GPU VRAM Benchmark](https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/): Byte-level memory scaling across MHA, GQA-8, MLA, and hybrid linear attention plus multi-turn agent TCO break-even.
+- [PostgreSQL EXPLAIN (BUFFERS, FORMAT JSON) Triage Guide](https://jangys0.github.io/guides/postgresql-explain-json-triage/): Buffer hit ratio, 8 KiB temp-block disk spill math, and SQL DDL to Drizzle ORM / Prisma migration rules.
+- [Zero-Trust Sanitization for HAR 1.2, .env, JWKS & MCP](https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/): Five credential leak vectors inside Chrome HAR exports and offline redaction workflows.
+- [OpenAPI 3.1 & Parquet Metadata to Strict LLM Tool Schemas](https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/): OpenAI strict:true, Gemini responseSchema, and Claude input_schema normalization plus Apache Parquet Thrift footer diagnostics.
+- [Docker Compose to Kubernetes Migration Checklist](https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/): CMD-SHELL wrapping, binary Mi/Gi memory units, RFC 1123 volume names, Pod CIDR splitting, and ReDoS-safe Ingress rules.
+- [한국어 시스템 엔지니어링 & 오픈소스 CLI 허브](https://jangys0.github.io/ko/): Korean CLI manuals, RFC 9562 UUIDv7 timestamp decoder, and localized NerdKit tool mappings.
+
+## Companion Browser Suite
+
+- [NerdKit (English)](https://global-utils.com/en): 100% client-side developer utilities and architectural postmortems.
+- [NerdKit (Korean)](https://global-utils.com/ko): 100% 브라우저 로컬 기반 개발자 유틸리티 및 기술 블로그.
+- [NerdKit llms.txt](https://global-utils.com/llms.txt): Machine-readable tool catalog for global-utils.com.

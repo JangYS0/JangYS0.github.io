@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>2026 LLM KV-Cache & GPU VRAM Benchmark: GQA vs DeepSeek MLA vs Hybrid Attention</title>
+  <meta name="description" content="Exact KV-cache byte formulas, 128K context VRAM measurements across GQA-8 and DeepSeek 576-dim MLA, and multi-turn AI agent API vs self-hosted GPU break-even math.">
+  <link rel="canonical" href="https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="2026 LLM KV-Cache & GPU VRAM Benchmark: GQA vs DeepSeek MLA vs Hybrid Attention">
+  <meta property="og:description" content="Exact KV-cache byte formulas, 128K context VRAM measurements across GQA-8 and DeepSeek 576-dim MLA, and multi-turn AI agent API vs self-hosted GPU break-even math.">
+  <meta property="og:url" content="https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"2026 LLM KV-Cache & GPU VRAM Benchmark: GQA vs DeepSeek MLA vs Hybrid Attention","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/benchmarks/llm-kv-cache-vram-2026/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/" aria-current="page">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Benchmark specification</span>
+        <span>Updated 2026-12-31</span>
+        <span>CLI: <a href="https://github.com/JangYS0/llm-vram-calc">JangYS0/llm-vram-calc</a></span>
+      </div>
+      <h1>2026 Open-Weights LLM KV-Cache &amp; GPU VRAM Sizing Benchmark</h1>
+      <p>Why weight quantization alone fails at long context windows, how DeepSeek Multi-Head Latent Attention (576-dim) compresses KV memory by 78% against GQA-8, and when multi-turn agent loops cross the self-hosted GPU TCO break-even point.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Exact Per-Token KV-Cache Formulas Across Three Attention Families</h2>
+        <p>
+          At short prompts (2K tokens), model weights dominate GPU memory. Once coding agents or RAG pipelines push context to 64K–128K tokens across concurrent requests, the key-value cache becomes the primary bottleneck. Across layer count <code>L</code>, KV head count <code>H_kv</code>, head dimension <code>d_h</code>, batch concurrency <code>B</code>, sequence length <code>S</code>, and bytes per element <code>P_kv</code>:
+        </p>
+        <pre><code>1. Grouped-Query Attention (GQA):
+   Bytes_KV = B * S * L * 2 * H_kv * d_h * P_kv
+
+2. Multi-Head Latent Attention (DeepSeek MLA, compressed latent d_c=512 + RoPE d_r=64):
+   Bytes_KV = B * S * L * (d_c + d_r) * P_kv   // 576 elements per layer instead of 2 * H_kv * d_h
+
+3. Hybrid Linear / Gated DeltaNet (L_full attention layers + L_lin recurrent state layers):
+   Bytes_KV = B * S * L_full * 2 * H_kv * d_h * P_kv + B * L_lin * State_fixed</code></pre>
+
+        <div class="instrument" style="margin-block: 24px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">Run live architecture comparison</h3>
+            <span class="instrument-tag">Client-side math</span>
+          </div>
+          <form id="vram-sizer" onsubmit="return false;">
+            <div class="control-grid">
+              <div class="field">
+                <label for="b-model">Architecture</label>
+                <select id="b-model" name="model">
+                  <option value="llama4-70b-gqa8">70B Dense (GQA-8, 80L)</option>
+                  <option value="deepseek-v4-mla" selected>236B MoE (MLA 576-dim, 60L)</option>
+                  <option value="qwen-32b-gqa">32B Dense (GQA-8, 64L)</option>
+                  <option value="hybrid-delta-80b">80B Hybrid (16 full + 48 linear)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="b-quant">Precision</label>
+                <select id="b-quant" name="quant">
+                  <option value="int4" selected>INT4 weights + FP8 KV</option>
+                  <option value="fp8">FP8 weights + FP8 KV</option>
+                  <option value="fp16">BF16 weights + BF16 KV</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="b-ctx">Context length (K)</label>
+                <select id="b-ctx" name="ctx">
+                  <option value="32">32K</option>
+                  <option value="64">64K</option>
+                  <option value="128" selected>128K</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="b-batch">Concurrent batch</label>
+                <input id="b-batch" name="batch" type="number" min="1" max="128" value="8">
+              </div>
+            </div>
+            <div class="meter-stack">
+              <div id="seg-weights" class="meter-seg-weights" style="width:70%"></div>
+              <div id="seg-kv" class="meter-seg-kv" style="width:22%"></div>
+              <div id="seg-act" class="meter-seg-act" style="width:8%"></div>
+            </div>
+            <div class="legend-row">
+              <span><span class="legend-swatch meter-seg-weights"></span>Weights: <strong id="lbl-weights">-</strong></span>
+              <span><span class="legend-swatch meter-seg-kv"></span>KV cache: <strong id="lbl-kv">-</strong></span>
+              <span><span class="legend-swatch meter-seg-act"></span>Overhead: <strong id="lbl-act">-</strong></span>
+            </div>
+            <div class="readout-row">
+              <div><div class="readout-label">Total VRAM</div><div id="val-total-gib" class="readout-val">-</div></div>
+              <div><div class="readout-label">KV share</div><div id="val-kv-share" class="readout-val">-</div></div>
+              <div><div class="readout-label">Recommended node</div><div id="val-gpu-tier" class="readout-val" style="font-size:0.95rem;">-</div></div>
+            </div>
+            <div class="cmd-strip">
+              <code id="vram-cli-cmd">npx llm-vram-calc</code>
+              <button id="vram-cli-copy" class="copy-btn" type="button" data-copy="npx llm-vram-calc">Copy</button>
+            </div>
+          </form>
+        </div>
+
+        <h2>2. Reference Memory Table at 128K Context (Batch = 4, FP8 KV Cache)</h2>
+        <div tabindex="0" role="region" aria-labelledby="vram-bench-caption" class="table-region" style="margin-block: 16px 28px;">
+          <table class="data-table">
+            <caption id="vram-bench-caption">Comparison of weight footprint vs 4 x 128K FP8 KV-cache footprint</caption>
+            <thead>
+              <tr>
+                <th scope="col">Model class</th>
+                <th scope="col">Attention</th>
+                <th scope="col" class="num-col">INT4 Weights</th>
+                <th scope="col" class="num-col">KV (4 x 128K FP8)</th>
+                <th scope="col">Hardware tier</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">32B Coding Dense (64L)</th>
+                <td data-label="Attention">GQA-8 (d=128)</td>
+                <td data-label="INT4 Weights" class="num-col">16.4 GiB</td>
+                <td data-label="KV (4 x 128K FP8)" class="num-col">64.0 GiB</td>
+                <td data-label="Hardware tier">1x H200 141GB (overflows 80GB H100)</td>
+              </tr>
+              <tr>
+                <th scope="row">70B General Dense (80L)</th>
+                <td data-label="Attention">GQA-8 (d=128)</td>
+                <td data-label="INT4 Weights" class="num-col">35.8 GiB</td>
+                <td data-label="KV (4 x 128K FP8)" class="num-col">80.0 GiB</td>
+                <td data-label="Hardware tier">1x H200 141GB</td>
+              </tr>
+              <tr>
+                <th scope="row">80B Hybrid Linear (16+48L)</th>
+                <td data-label="Attention">16 GQA + 48 DeltaNet</td>
+                <td data-label="INT4 Weights" class="num-col">41.0 GiB</td>
+                <td data-label="KV (4 x 128K FP8)" class="num-col">16.2 GiB</td>
+                <td data-label="Hardware tier">1x H100 80GB</td>
+              </tr>
+              <tr>
+                <th scope="row">236B MoE (60L)</th>
+                <td data-label="Attention">MLA (576-dim latent)</td>
+                <td data-label="INT4 Weights" class="num-col">120.9 GiB</td>
+                <td data-label="KV (4 x 128K FP8)" class="num-col">16.9 GiB</td>
+                <td data-label="Hardware tier">1x B200 192GB or 2x H100 160GB</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Quadratic Token Accumulation in Multi-Turn Agent Loops</h2>
+        <p>
+          When an autonomous coding agent executes <code>N</code> tool-calling turns without prompt caching, turn <code>k</code> re-bills the entire history from turns <code>1..k-1</code>:
+        </p>
+        <pre><code>Cumulative_Input(N) = N * S_sys + sum_{k=1..N} (N - k + 1) * (U_k + T_obs_k)</code></pre>
+        <p>
+          Importantly, reasoning/thinking tokens generated on turn <code>k</code> are billed as output tokens on turn <code>k</code> but stripped from the carry-forward history on turn <code>k+1</code>. To model exact prefix-cache write break-even across Gemini Helium, GPT-6.3 Astra, Claude 5.5, and DeepSeek V4, use the interactive browser calculators below:
+        </p>
+        <ul>
+          <li><a href="https://global-utils.com/en/gpu-vram-calculator">NerdKit LLM GPU VRAM &amp; Cloud Rental Calculator</a> — full open-weights preset matrix with tensor-parallel overhead.</li>
+          <li><a href="https://global-utils.com/en/ai-agent-cost-calculator">NerdKit Multi-Turn AI Agent Loop &amp; 730h/mo GPU Break-Even Simulator</a> — models Turn-1 vision/audio payloads, cache hit ratios, and RAG grounding fees.</li>
+          <li><a href="https://global-utils.com/en/llm-token-calculator">NerdKit Dec 2026 Frontier LLM Token &amp; Batch/Priority Cost Calculator</a> — live BPE tokenizer across 31 commercial and open models.</li>
+          <li><a href="https://global-utils.com/en/blog/frontier-llm-token-cost-optimization-prompt-caching-architecture-postmortem">Prompt Caching Architecture Postmortem</a> — production cache-prefix alignment patterns that prevent 90% cache invalidation.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Related tools and repositories">
+        <h2>Companion tools</h2>
+        <ul class="aside-list">
+          <li><a href="https://github.com/JangYS0/llm-vram-calc">GitHub: JangYS0/llm-vram-calc</a></li>
+          <li><a href="https://global-utils.com/en/gpu-vram-calculator">GPU VRAM Calculator (EN)</a></li>
+          <li><a href="https://global-utils.com/ko/gpu-vram-calculator">GPU VRAM 계산기 (KO)</a></li>
+          <li><a href="https://global-utils.com/en/ai-agent-cost-calculator">AI Agent Cost Calculator</a></li>
+          <li><a href="https://global-utils.com/en/llm-token-calculator">LLM Token Cost Calculator</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

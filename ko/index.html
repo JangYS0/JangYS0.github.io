@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>장윤석 (JangYS0) — 백엔드·DB·AI 인프라 오픈소스 CLI 매뉴얼 & 벤치마크 허브</title>
+  <meta name="description" content="금융 결제·정산 Java 21 레퍼런스 아키텍처, PostgreSQL 실행계획·HAR 보안 마스킹·LLM GPU VRAM 무의존성 CLI 10종 및 NerdKit 로컬 웹 도구 기술 문서.">
+  <link rel="canonical" href="https://jangys0.github.io/ko/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/">
+  <link rel="alternate" hreflang="ko" href="https://jangys0.github.io/ko/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="장윤석 (JangYS0) — 백엔드·DB·AI 인프라 오픈소스 CLI 매뉴얼 & 벤치마크 허브">
+  <meta property="og:description" content="금융 결제·정산 Java 21 레퍼런스 아키텍처, PostgreSQL 실행계획·HAR 보안 마스킹·LLM GPU VRAM 무의존성 CLI 10종 및 NerdKit 로컬 웹 도구 기술 문서.">
+  <meta property="og:url" content="https://jangys0.github.io/ko/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://jangys0.github.io/ko/#webpage","url":"https://jangys0.github.io/ko/","name":"장윤석 (JangYS0) 오픈소스 시스템 엔지니어링 허브","inLanguage":"ko","author":{"@type":"Person","name":"장윤석 (Yunseok Jang)","url":"https://github.com/JangYS0","sameAs":["https://github.com/JangYS0","https://global-utils.com/ko"]}}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 건너뛰기</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/ko/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>메뉴</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/" aria-current="page">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <section class="hero-split" aria-labelledby="ko-hero-heading">
+      <div class="hero-copy">
+        <div class="meta-line">
+          <span><span class="status-dot" aria-hidden="true"></span>MIT 오픈소스 CLI 10종 + Java 21 결제 아키텍처</span>
+          <span>최종 업데이트 2026-12-31</span>
+        </div>
+        <h1 id="ko-hero-heading">외부 서버 전송 없이 로컬에서 끝내는 백엔드·DB·AI 인프라 진단 도구</h1>
+        <p>
+          운영 장애 분석 중 수집한 Chrome HAR 네트워크 캡처, PostgreSQL 실행계획(<code>EXPLAIN BUFFERS</code>), JWT·JWKS 키셋, 사내 OpenAPI 스키마를 외부 온라인 사이트에 붙여넣으면 그 즉시 세션 토큰과 내부 구조가 제3자 서버로 유출됩니다. 이곳에 문서화된 모든 CLI와 <a href="https://global-utils.com/ko">NerdKit 한국어 웹 도구 모음</a>은 네트워크 전송 없이 로컬 런타임과 브라우저 메모리 안에서만 동작합니다.
+        </p>
+        <div class="action-row">
+          <a class="btn-primary" href="#ko-cli-table">오픈소스 CLI 매뉴얼 보기</a>
+          <a class="btn-secondary" href="https://global-utils.com/ko">NerdKit 한국어 도구 열기</a>
+        </div>
+      </div>
+
+      <div class="instrument" aria-labelledby="ko-uuid-title">
+        <div class="instrument-head">
+          <h2 id="ko-uuid-title" class="instrument-title">RFC 9562 UUIDv7 타임스탬프 실시간 디코더</h2>
+          <span class="instrument-tag">48-bit Unix ms</span>
+        </div>
+        <div class="field" style="margin-block-end: 12px;">
+          <label for="uuidv7-input">분산 트랜잭션 / PK UUIDv7 값 입력</label>
+          <input id="uuidv7-input" type="text" value="01941b4e-7c00-7a12-9b34-56789abcdef0">
+        </div>
+        <div class="readout-row">
+          <div>
+            <div class="readout-label">UUID 버전</div>
+            <div id="uuidv7-ver" class="readout-val">v7</div>
+          </div>
+          <div style="grid-column: span 2;">
+            <div class="readout-label">추출된 생성 시각 (UTC ISO-8601)</div>
+            <div id="uuidv7-iso" class="readout-val" style="font-size:0.95rem;">-</div>
+          </div>
+        </div>
+        <div class="cmd-strip">
+          <code>npx uuidv7-inspect 01941b4e-7c00-7a12-9b34-56789abcdef0</code>
+          <button class="copy-btn" type="button" data-copied-label="복사됨" data-copy="npx uuidv7-inspect 01941b4e-7c00-7a12-9b34-56789abcdef0">복사</button>
+        </div>
+        <p style="margin:12px 0 0; font-size:0.82rem; color:var(--ink-muted);">
+          B-Tree 인덱스 페이지 분할을 막는 대량 UUIDv7 발급은 <a href="https://global-utils.com/ko/uuid-generator">UUID v4/v7 생성기</a>와 <a href="https://global-utils.com/ko/timestamp-converter">유닉스 타임스탬프 변환기</a>에서 바로 실행할 수 있습니다.
+        </p>
+      </div>
+    </section>
+
+    <section id="ko-cli-table" class="section-block" aria-labelledby="ko-catalog-heading">
+      <div class="section-head">
+        <h2 id="ko-catalog-heading">주요 도메인별 CLI 및 한국어 브라우저 진단 도구</h2>
+        <p>터미널·CI 파이프라인에서는 <code>npx</code> CLI로 검증하고, 시각적 분석이 필요할 때는 동일한 로컬 엔진 기반의 웹 도구를 사용합니다.</p>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="ko-table-caption" class="table-region">
+        <table class="data-table">
+          <caption id="ko-table-caption">백엔드·보안·AI 엔지니어를 위한 로컬 진단 도구 매핑표</caption>
+          <thead>
+            <tr>
+              <th scope="col">분야</th>
+              <th scope="col">오픈소스 레포지토리</th>
+              <th scope="col">핵심 실무 해결 과제</th>
+              <th scope="col">한국어 로컬 웹 도구</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">AI 비용·VRAM</th>
+              <td data-label="오픈소스 레포지토리"><a class="mono" href="https://github.com/JangYS0/llm-vram-calc">llm-vram-calc</a></td>
+              <td data-label="핵심 실무 해결 과제">GQA-8 vs DeepSeek MLA(576차원) KV 캐시 메모리 산출 및 멀티턴 에이전트 누적 토큰·GPU 손익분기점 비교</td>
+              <td data-label="한국어 로컬 웹 도구"><a href="https://global-utils.com/ko/gpu-vram-calculator">GPU VRAM 계산기</a> · <a href="https://global-utils.com/ko/ai-agent-cost-calculator">AI 에이전트 비용 계산기</a> · <a href="https://global-utils.com/ko/llm-token-calculator">LLM 토큰 단가 계산기</a></td>
+            </tr>
+            <tr>
+              <th scope="row">DB·ORM 마이그레이션</th>
+              <td data-label="오픈소스 레포지토리"><a class="mono" href="https://github.com/JangYS0/pg-explain-hotspot">pg-explain-hotspot</a></td>
+              <td data-label="핵심 실무 해결 과제">PostgreSQL 디스크 정렬 스필(Temp Write)·필터 버림 비율 탐지, DDL → Drizzle/Prisma 스키마 변환, MyBatis 로그 바인딩</td>
+              <td data-label="한국어 로컬 웹 도구"><a href="https://global-utils.com/ko/sql-explain-visualizer">SQL 실행계획 플레임그래프</a> · <a href="https://global-utils.com/ko/sql-to-drizzle">SQL → Drizzle/Prisma 변환기</a> · <a href="https://global-utils.com/ko/sql-formatter">SQL 포매터</a></td>
+            </tr>
+            <tr>
+              <th scope="row">네트워크·인증 보안</th>
+              <td data-label="오픈소스 레포지토리"><a class="mono" href="https://github.com/JangYS0/har-redact">har-redact</a> / <a class="mono" href="https://github.com/JangYS0/jwt-audit-cli">jwt-audit-cli</a></td>
+              <td data-label="핵심 실무 해결 과제">Chrome HAR 1.2 내 쿠키·OAuth 쿼리·응답 JSON 토큰 일괄 마스킹, JWKS 썸프린트 및 Passkey CBOR 디코딩</td>
+              <td data-label="한국어 로컬 웹 도구"><a href="https://global-utils.com/ko/har-analyzer">HAR 워터폴 분석·마스킹</a> · <a href="https://global-utils.com/ko/passkey-inspector">패스키 인스펙터</a> · <a href="https://global-utils.com/ko/jwk-inspector">JWK 인스펙터</a> · <a href="https://global-utils.com/ko/csp-generator">CSP 보안 정책 생성기</a></td>
+            </tr>
+            <tr>
+              <th scope="row">MCP·스키마·데이터</th>
+              <td data-label="오픈소스 레포지토리"><a class="mono" href="https://github.com/JangYS0/nerdkit-mcp">nerdkit-mcp</a> / <a class="mono" href="https://github.com/JangYS0/openapi-zod-lint">openapi-zod-lint</a></td>
+              <td data-label="핵심 실무 해결 과제">로컬 코딩 에이전트용 MCP 설정 검증, OpenAPI 3.1 → OpenAI/Gemini/Claude 엄격 스키마 변환, 대용량 Parquet 브라우저 조회</td>
+              <td data-label="한국어 로컬 웹 도구"><a href="https://global-utils.com/ko/mcp-inspector">MCP 인스펙터</a> · <a href="https://global-utils.com/ko/openapi-converter">OpenAPI 3.1 변환기</a> · <a href="https://global-utils.com/ko/prompt-schema-converter">프롬프트 스키마 변환기</a> · <a href="https://global-utils.com/ko/parquet-viewer">Parquet 뷰어</a></td>
+            </tr>
+            <tr>
+              <th scope="row">인프라·실무 생산성</th>
+              <td data-label="오픈소스 레포지토리"><a class="mono" href="https://github.com/JangYS0/redos-lint">redos-lint</a> / <a class="mono" href="https://github.com/JangYS0/payment-idempotency-settlement">payment-idempotency</a></td>
+              <td data-label="핵심 실무 해결 과제">Docker Compose → K8s 매니페스트 변환, VPC CIDR 서브넷 분할, ReDoS 정규식 검증 및 2026년 4대보험·연봉 실수령액 계산</td>
+              <td data-label="한국어 로컬 웹 도구"><a href="https://global-utils.com/ko/docker-to-k8s">Compose → K8s 변환</a> · <a href="https://global-utils.com/ko/cidr-calculator">CIDR 계산기</a> · <a href="https://global-utils.com/ko/regex-tester">정규식 테스터</a> · <a href="https://global-utils.com/ko/pdf-editor">로컬 PDF 편집기</a> · <a href="https://global-utils.com/ko/salary-calculator">2026 연봉 실수령액 계산기</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="ko-postmortem-heading" style="border-block-end:0;">
+      <div class="section-head">
+        <h2 id="ko-postmortem-heading">추천 실무 장애 분석 포스트모템 (한국어)</h2>
+        <p>단순 문법 요약이 아니라 재현 가능한 지표, 커널·스토리지 파라미터, 트랜잭션 격리 수준을 다룬 심층 아키텍처 문서입니다.</p>
+      </div>
+      <div class="guide-grid">
+        <article class="panel-card">
+          <h3><a href="https://global-utils.com/ko/blog/mysql-deadlock-postmortem-gap-next-key-lock-patterns">MySQL InnoDB 갭 락·넥스트키 락 데드락 포스트모템</a></h3>
+          <p>REPEATABLE READ 격리 수준에서 범위 조건 UPDATE와 INSERT가 교차할 때 발생하는 락 대기 그래프 분석과 인덱스 설계 해결책.</p>
+          <div class="panel-links">
+            <a href="https://global-utils.com/ko/blog/mysql-deadlock-postmortem-gap-next-key-lock-patterns">전문 읽기</a>
+            <a href="https://global-utils.com/ko/blog">엔지니어링 블로그 전체 보기</a>
+          </div>
+        </article>
+        <article class="panel-card">
+          <h3><a href="https://global-utils.com/ko/blog/postgresql-mvcc-bloat-vacuum-autovacuum-freeze-max-age">PostgreSQL MVCC 테이블 팽창 및 Autovacuum Freeze 튜닝</a></h3>
+          <p>Dead Tuple 누적으로 인한 Index-Only Scan 성능 급락 원인과 고빈도 정산·원장 테이블별 개별 autovacuum 임계치 산정 공식.</p>
+          <div class="panel-links">
+            <a href="https://global-utils.com/ko/blog/postgresql-mvcc-bloat-vacuum-autovacuum-freeze-max-age">전문 읽기</a>
+            <a href="https://global-utils.com/ko/contact">운영자 문의 및 피드백</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>OpenAPI 3.1, Zod & Parquet Metadata to Strict-Mode LLM Structured Outputs</title>
+  <meta name="description" content="Live JSON Schema strictness linter for OpenAI strict:true, Gemini responseSchema, and Claude tool calling, plus in-browser Apache Parquet Thrift footer diagnostics.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="OpenAPI 3.1, Zod & Parquet Metadata to Strict-Mode LLM Structured Outputs">
+  <meta property="og:description" content="Live JSON Schema strictness linter for OpenAI strict:true, Gemini responseSchema, and Claude tool calling, plus in-browser Apache Parquet Thrift footer diagnostics.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"OpenAPI 3.1, Zod & Parquet Metadata to Strict-Mode LLM Structured Outputs","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/" aria-current="page">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Data &amp; AI schema specification</span>
+        <span>Updated 2026-12-31</span>
+        <span>CLI: <a href="https://github.com/JangYS0/openapi-zod-lint">JangYS0/openapi-zod-lint</a></span>
+      </div>
+      <h1>Normalizing OpenAPI 3.1 &amp; Zod Contracts for Multi-Provider LLM Tool Calling</h1>
+      <p>Interactive strict-mode JSON Schema validator for OpenAI, Gemini, and Claude, paired with zero-upload Apache Parquet row-group metadata inspection.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Interactive Strict-Mode JSON Schema Linter</h2>
+        <p>
+          OpenAI Structured Outputs (<code>strict: true</code>) rejects any object missing <code>"additionalProperties": false</code> or omitting optional keys from <code>required[]</code>, while Gemini rejects unresolved <code>#/components/schemas/*</code> pointers. Edit the JSON Schema below to test compatibility live:
+        </p>
+
+        <div class="instrument" style="margin-block: 20px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">Multi-provider strict JSON Schema checker</h3>
+            <span class="instrument-tag">OpenAI / Gemini / Claude</span>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="schema-lint-input">Tool parameters JSON Schema</label>
+            <textarea id="schema-lint-input" spellcheck="false">{
+  "type": "object",
+  "properties": {
+    "tenantId": { "type": "string" },
+    "cursor": { "type": ["string", "null"] }
+  },
+  "required": ["tenantId", "cursor"],
+  "additionalProperties": false
+}</textarea>
+          </div>
+          <div class="readout-row">
+            <div><div class="readout-label">OpenAI strict:true</div><div id="lint-openai" class="readout-val">Pass</div></div>
+            <div><div class="readout-label">Gemini responseSchema</div><div id="lint-gemini" class="readout-val">Pass</div></div>
+            <div><div class="readout-label">CLI command</div><div class="readout-val" style="font-size:0.82rem;">npx openapi-zod-lint</div></div>
+          </div>
+          <p id="lint-details" style="margin:10px 0 0; font-size:0.84rem; color:var(--ink-secondary);"></p>
+        </div>
+
+        <h2>2. Converting OpenAPI 3.1, TypeScript, Zod &amp; JSON Payloads</h2>
+        <ul>
+          <li><a href="https://global-utils.com/en/openapi-converter">OpenAPI 3.1 to TypeScript Fetch, Zod &amp; LLM Tool Converter</a> — dereferences <code>#/components/schemas/*</code> inline and merges <code>path</code>, <code>query</code>, and <code>requestBody</code> parameters into strict tool contracts.</li>
+          <li><a href="https://global-utils.com/en/prompt-schema-converter">Bi-Directional Structured Output Schema Converter</a> — translates between TypeScript interfaces, Zod schemas, OpenAI Structured Outputs, Gemini <code>responseSchema</code>, and Claude <code>input_schema</code>.</li>
+          <li><a href="https://global-utils.com/en/json-to-zod">JSON Sample to Strict Zod v3 &amp; Pydantic v2 Generator</a> — infers ISO datetime offsets, RFC 9562 UUIDs, and nullable union arrays, paired with <a href="https://global-utils.com/en/json-formatter">JSON Formatter &amp; Tree Validator</a>.</li>
+        </ul>
+
+        <h2>3. Client-Side Apache Parquet Thrift Footer &amp; Row-Group Inspection</h2>
+        <p>
+          Before exposing analytical datasets to DuckDB or RAG indexing pipelines, inspect the trailing <code>PAR1</code> Thrift <code>FileMetaData</code> footer for unsorted <code>min_value</code>/<code>max_value</code> row-group overlaps (which break predicate pushdown) and 1 MB dictionary-page fallbacks. Drop local <code>.parquet</code> files directly into the <a href="https://global-utils.com/en/parquet-viewer">NerdKit In-Browser Apache Parquet Viewer</a> to inspect schemas, row groups, and paginated rows with CSV/JSON export and zero server uploads.
+        </p>
+      </article>
+
+      <aside class="aside-box" aria-label="Schema and data tools">
+        <h2>Schema &amp; data tools</h2>
+        <ul class="aside-list">
+          <li><a href="https://github.com/JangYS0/openapi-zod-lint">GitHub: openapi-zod-lint</a></li>
+          <li><a href="https://global-utils.com/en/openapi-converter">OpenAPI 3.1 Converter</a></li>
+          <li><a href="https://global-utils.com/en/prompt-schema-converter">Prompt Schema Converter</a></li>
+          <li><a href="https://global-utils.com/en/json-to-zod">JSON to Zod &amp; Pydantic</a></li>
+          <li><a href="https://global-utils.com/en/parquet-viewer">Apache Parquet Viewer</a></li>
+          <li><a href="https://global-utils.com/en/json-formatter">JSON Formatter</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

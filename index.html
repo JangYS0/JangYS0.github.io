@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Yunseok Jang (JangYS0) — Open-Source Systems CLI Manuals & Architecture Benchmarks</title>
+  <meta name="description" content="Zero-dependency Node.js and Java systems engineering CLIs, LLM KV-cache VRAM benchmarks, PostgreSQL EXPLAIN JSON triage guides, and client-side NerdKit companion tools.">
+  <link rel="canonical" href="https://jangys0.github.io/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/">
+  <link rel="alternate" hreflang="ko" href="https://jangys0.github.io/ko/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Yunseok Jang (JangYS0) — Open-Source Systems CLI Manuals & Architecture Benchmarks">
+  <meta property="og:description" content="Zero-dependency Node.js and Java systems engineering CLIs, LLM KV-cache VRAM benchmarks, PostgreSQL EXPLAIN JSON triage guides, and client-side NerdKit companion tools.">
+  <meta property="og:url" content="https://jangys0.github.io/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://jangys0.github.io/#website","url":"https://jangys0.github.io/","name":"Yunseok Jang Systems Engineering Lab","inLanguage":"en","publisher":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0","sameAs":["https://github.com/JangYS0","https://global-utils.com/en"]}},{"@type":"SoftwareSourceCode","name":"nerdkit-mcp","codeRepository":"https://github.com/JangYS0/nerdkit-mcp","programmingLanguage":"JavaScript","license":"https://opensource.org/licenses/MIT","url":"https://global-utils.com/en/mcp-inspector"}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/" aria-current="page">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <section class="hero-split" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <div class="meta-line">
+          <span><span class="status-dot" aria-hidden="true"></span>10 zero-dependency MIT CLIs</span>
+          <span>Updated 2026-12-31</span>
+        </div>
+        <h1 id="hero-heading">Deterministic local diagnostics for backend, database, and AI infrastructure engineers</h1>
+        <p>
+          Production incident artifacts—Chrome HAR captures, PostgreSQL buffer execution plans, JWT/JWKS keysets, and proprietary OpenAPI schemas—should never be pasted into third-party servers. Every CLI documented here runs offline with zero external runtime dependencies and pairs with a client-side browser companion on <a href="https://global-utils.com/en">NerdKit</a>.
+        </p>
+        <div class="action-row">
+          <a class="btn-primary" href="#cli-catalog">Browse CLI reference</a>
+          <a class="btn-secondary" href="https://global-utils.com/en">Open NerdKit web suite</a>
+        </div>
+      </div>
+
+      <div class="instrument" aria-labelledby="sizer-title">
+        <div class="instrument-head">
+          <h2 id="sizer-title" class="instrument-title">Interactive KV-cache &amp; GPU VRAM quick sizer</h2>
+          <span class="instrument-tag">GQA vs MLA 576-dim</span>
+        </div>
+        <form id="vram-sizer" onsubmit="return false;">
+          <div class="control-grid">
+            <div class="field">
+              <label for="sel-model">Architecture preset</label>
+              <select id="sel-model" name="model">
+                <option value="llama4-70b-gqa8">70B Dense (GQA-8, 80 layers)</option>
+                <option value="deepseek-v4-mla">236B MoE (DeepSeek MLA 576-dim)</option>
+                <option value="qwen-32b-gqa">32B Coding Dense (GQA-8, 64 layers)</option>
+                <option value="hybrid-delta-80b">80B Hybrid (16 full + 48 linear)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sel-quant">Weight &amp; KV precision</label>
+              <select id="sel-quant" name="quant">
+                <option value="fp8">FP8 weights + FP8 KV (1.0 B/param)</option>
+                <option value="int4" selected>INT4 AWQ + FP8 KV (0.55 B/param)</option>
+                <option value="fp16">BF16 / FP16 full (2.0 B/param)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inp-ctx">Context window (K tokens)</label>
+              <select id="inp-ctx" name="ctx">
+                <option value="8">8K tokens</option>
+                <option value="32" selected>32K tokens</option>
+                <option value="64">64K tokens</option>
+                <option value="128">128K tokens</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inp-batch">Concurrent sequences</label>
+              <input id="inp-batch" name="batch" type="number" min="1" max="128" value="4">
+            </div>
+          </div>
+
+          <div class="meter-stack" role="img" aria-label="Proportional GPU memory allocation across weights, KV cache, and runtime overhead">
+            <div id="seg-weights" class="meter-seg-weights" style="width: 68%"></div>
+            <div id="seg-kv" class="meter-seg-kv" style="width: 24%"></div>
+            <div id="seg-act" class="meter-seg-act" style="width: 8%"></div>
+          </div>
+          <div class="legend-row">
+            <span><span class="legend-swatch meter-seg-weights"></span>Weights: <strong id="lbl-weights">38.5 GiB</strong></span>
+            <span><span class="legend-swatch meter-seg-kv"></span>KV cache: <strong id="lbl-kv">19.5 GiB</strong></span>
+            <span><span class="legend-swatch meter-seg-act"></span>CUDA/activations: <strong id="lbl-act">3.7 GiB</strong></span>
+          </div>
+
+          <div class="readout-row">
+            <div>
+              <div class="readout-label">Total VRAM required</div>
+              <div id="val-total-gib" class="readout-val">61.7 GiB</div>
+            </div>
+            <div>
+              <div class="readout-label">KV share of total</div>
+              <div id="val-kv-share" class="readout-val">32%</div>
+            </div>
+            <div>
+              <div class="readout-label">Minimum single-node fit</div>
+              <div id="val-gpu-tier" class="readout-val" style="font-size:0.95rem;">1x H100 (80 GB)</div>
+            </div>
+          </div>
+
+          <div class="cmd-strip">
+            <code id="vram-cli-cmd">npx llm-vram-calc --model llama-70b-gqa8 --quant int4 --ctx 32768 --batch 4</code>
+            <button id="vram-cli-copy" class="copy-btn" type="button" data-copy="npx llm-vram-calc --model llama-70b-gqa8 --quant int4 --ctx 32768 --batch 4">Copy</button>
+          </div>
+        </form>
+        <p style="margin:12px 0 0; font-size:0.82rem; color:var(--ink-muted);">
+          Need multi-GPU tensor-parallel overhead, cloud hourly rental rates, or 31 frontier API models? Open the full <a href="https://global-utils.com/en/gpu-vram-calculator">LLM GPU VRAM Calculator</a> and <a href="https://global-utils.com/en/ai-agent-cost-calculator">Multi-Turn AI Agent Cost Simulator</a>.
+        </p>
+      </div>
+    </section>
+
+    <section id="cli-catalog" class="section-block" aria-labelledby="catalog-heading">
+      <div class="section-head">
+        <h2 id="catalog-heading">Open-source CLI &amp; MCP server reference matrix</h2>
+        <p>All 10 Node.js tools run offline without external runtime packages and mirror the exact client-side engines powering <a href="https://global-utils.com/en">global-utils.com</a>.</p>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="cli-table-caption" class="table-region">
+        <table class="data-table">
+          <caption id="cli-table-caption">MIT-licensed diagnostic CLIs, standard invocation commands, and interactive browser companions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Package / Repository</th>
+              <th scope="col">Domain</th>
+              <th scope="col">Primary diagnostic check</th>
+              <th scope="col">Browser companion (100% local)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/nerdkit-mcp">nerdkit-mcp</a></th>
+              <td data-label="Domain">MCP / Agent</td>
+              <td data-label="Primary diagnostic check">Stdio Model Context Protocol server exposing HAR redaction, Postgres EXPLAIN hotspot analysis, and VRAM sizing to local coding agents</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/mcp-inspector">MCP Config Builder &amp; JSON-RPC Inspector</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/pg-explain-hotspot">pg-explain-hotspot</a></th>
+              <td data-label="Domain">PostgreSQL</td>
+              <td data-label="Primary diagnostic check">Flags external merge disk spills, high filter-discard scans, and buffer read Amplification in <code>EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)</code></td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/sql-explain-visualizer">PostgreSQL EXPLAIN Flamegraph Visualizer</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/har-redact">har-redact</a></th>
+              <td data-label="Domain">SecOps / QA</td>
+              <td data-label="Primary diagnostic check">Scrubs Bearer headers, <code>cookies[]</code> arrays, OAuth query codes, and JSON response refresh tokens from Chrome HAR 1.2 files</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/har-analyzer">HAR Waterfall Analyzer &amp; Zero-Trust Redactor</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/llm-vram-calc">llm-vram-calc</a></th>
+              <td data-label="Domain">AI Infra</td>
+              <td data-label="Primary diagnostic check">Exact weight + KV-cache memory math across MHA, GQA, DeepSeek 576-dim MLA, and hybrid linear-attention architectures</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/gpu-vram-calculator">LLM GPU VRAM &amp; Cloud Cost Calculator</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/openapi-zod-lint">openapi-zod-lint</a></th>
+              <td data-label="Domain">API / LLM</td>
+              <td data-label="Primary diagnostic check">Audits OpenAPI 3.0/3.1 &amp; JSON Schemas against OpenAI <code>strict: true</code>, Gemini <code>responseSchema</code>, and Claude tool rules</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/openapi-converter">OpenAPI 3.1 to TypeScript &amp; AI Tool Converter</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/jwt-audit-cli">jwt-audit-cli</a></th>
+              <td data-label="Domain">Identity</td>
+              <td data-label="Primary diagnostic check">Offline JWT &amp; JWKS auditor catching <code>alg:none</code>, missing <code>exp</code>/<code>aud</code>, weak HMAC secrets, and <code>kid</code> mismatch</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/jwt-decoder">JWT Decoder</a> &amp; <a href="https://global-utils.com/en/jwk-inspector">JWK Thumbprint Inspector</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/csp-lint-cli">csp-lint-cli</a></th>
+              <td data-label="Domain">Web Security</td>
+              <td data-label="Primary diagnostic check">Detects <code>'unsafe-inline'</code>, wildcard script origins, missing <code>object-src 'none'</code>, and nonce bypasses in CSP headers</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/csp-generator">CSP Level 3 Policy Builder &amp; Auditor</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/redos-lint">redos-lint</a></th>
+              <td data-label="Domain">Static Analysis</td>
+              <td data-label="Primary diagnostic check">AST star-height and overlapping quantifier analyzer that flags catastrophic backtracking (ReDoS) regular expressions</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/regex-visualizer">Regex Railroad Visualizer</a> &amp; <a href="https://global-utils.com/en/regex-tester">Regex Tester</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/uuidv7-inspect">uuidv7-inspect</a></th>
+              <td data-label="Domain">Distributed IDs</td>
+              <td data-label="Primary diagnostic check">RFC 9562 UUIDv7 generator and 48-bit millisecond epoch decoder for B-tree locality benchmarking</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/uuid-generator">UUID v4/v7 Generator</a> &amp; <a href="https://global-utils.com/en/timestamp-converter">Epoch Converter</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/edge-crypto-check">edge-crypto-check</a></th>
+              <td data-label="Domain">Edge Runtime</td>
+              <td data-label="Primary diagnostic check">Scans Next.js Edge Middleware and Cloudflare Workers bundles for unsupported Node-only <code>crypto</code>, <code>fs</code>, and <code>Buffer</code> calls</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/passkey-inspector">WebAuthn Passkey CBOR Inspector</a> &amp; <a href="https://global-utils.com/en/base64-converter">Base64URL Codec</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="guides-heading">
+      <div class="section-head">
+        <h2 id="guides-heading">Engineering benchmarks &amp; implementation guides</h2>
+        <p>Deep specifications with reproducible formulas, live client-side validators, and Java/Spring/PostgreSQL production patterns.</p>
+      </div>
+
+      <div class="guide-grid">
+        <article class="panel-card">
+          <h3><a href="/benchmarks/llm-kv-cache-vram-2026/">2026 Open-Weights LLM KV-Cache &amp; Multi-Turn Agent Cost Benchmark</a></h3>
+          <p>
+            Byte-accurate memory scaling formulas comparing Multi-Head Attention, Grouped-Query Attention (GQA-8), DeepSeek 576-dim Multi-Head Latent Attention (MLA), and hybrid linear-attention models at 32K–256K context windows, paired with self-hosted GPU vs frontier API TCO break-even thresholds.
+          </p>
+          <div class="panel-links">
+            <a href="/benchmarks/llm-kv-cache-vram-2026/">Read benchmark</a>
+            <a href="https://global-utils.com/en/llm-token-calculator">31-Model Token Cost Calculator</a>
+            <a href="https://global-utils.com/en/ai-agent-cost-calculator">Agent Loop Cost Calculator</a>
+          </div>
+        </article>
+
+        <div class="guide-stack">
+          <article class="panel-card">
+            <h3><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN (BUFFERS, FORMAT JSON) Hotspot &amp; ORM Migration Triage</a></h3>
+            <p>Interactive buffer hit/spill analyzer, Drizzle/Prisma decimal precision pitfalls, and MyBatis SQL parameter reconstruction.</p>
+            <div class="panel-links">
+              <a href="/guides/postgresql-explain-json-triage/">Open guide</a>
+              <a href="https://global-utils.com/en/sql-to-drizzle">SQL to Drizzle &amp; Prisma</a>
+              <a href="https://global-utils.com/en/sql-formatter">SQL Formatter</a>
+            </div>
+          </article>
+
+          <article class="panel-card">
+            <h3><a href="/guides/zero-trust-har-env-mcp-security/">Zero-Trust Sanitization for HAR 1.2, .env, JWKS &amp; MCP Configs</a></h3>
+            <p>Five credential leak vectors inside browser HAR exports, RFC 7638 JWK thumbprints, and local secret masking workflows.</p>
+            <div class="panel-links">
+              <a href="/guides/zero-trust-har-env-mcp-security/">Open guide</a>
+              <a href="https://global-utils.com/en/har-analyzer">HAR Redactor</a>
+              <a href="https://global-utils.com/en/mcp-inspector">MCP Inspector</a>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="guide-grid" style="margin-block-start: 20px;">
+        <article class="panel-card">
+          <h3><a href="/guides/openapi-31-strict-llm-tool-schemas/">OpenAPI 3.1 &amp; Parquet Binary Footer to Strict-Mode LLM Tool Schemas</a></h3>
+          <p>Live JSON Schema strictness linter for OpenAI, Gemini, and Claude tool definitions, plus in-browser Apache Parquet Thrift row-group inspection.</p>
+          <div class="panel-links">
+            <a href="/guides/openapi-31-strict-llm-tool-schemas/">Open guide</a>
+            <a href="https://global-utils.com/en/prompt-schema-converter">Prompt Schema Converter</a>
+            <a href="https://global-utils.com/en/parquet-viewer">Apache Parquet Viewer</a>
+          </div>
+        </article>
+
+        <article class="panel-card">
+          <h3><a href="/guides/docker-compose-to-kubernetes-checklist/">Docker Compose to Kubernetes, VPC CIDR Subnets &amp; CORS Preflights</a></h3>
+          <p>Resolving <code>CMD-SHELL</code> array splitting, binary <code>Mi</code>/<code>Gi</code> OOMs, RFC 1123 volume names, and credentialed Ingress CORS headers.</p>
+          <div class="panel-links">
+            <a href="/guides/docker-compose-to-kubernetes-checklist/">Open guide</a>
+            <a href="https://global-utils.com/en/docker-to-k8s">Compose to K8s</a>
+            <a href="https://global-utils.com/en/cidr-calculator">CIDR Subnet Calculator</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="ref-arch-heading" style="border-block-end:0;">
+      <div class="section-head">
+        <h2 id="ref-arch-heading">Java 21 / Spring Boot financial payment reference architecture</h2>
+        <p>From 10+ years operating card approval, easy-payment, and cloud marketplace settlement pipelines.</p>
+      </div>
+      <div class="panel-card">
+        <h3><a href="https://github.com/JangYS0/payment-idempotency-settlement">payment-idempotency-settlement</a></h3>
+        <p>
+          Demonstrates payload-hashed idempotency keys (<code>409 Conflict</code> on mutated replay), <code>REQUIRES_NEW</code> transaction scope isolation so slow external PG HTTP calls never exhaust HikariCP connection pools, automatic PG timeout net-cancel compensation, and <code>BigDecimal</code> daily settlement batching. For related database lock diagnostics, see the <a href="https://global-utils.com/en/blog/mysql-deadlock-postmortem-gap-next-key-lock-patterns">MySQL InnoDB Gap &amp; Next-Key Lock Postmortem</a> and <a href="https://global-utils.com/en/blog/distributed-transactions-2pc-vs-saga-orchestration-compensation">2PC vs Saga Compensation Architecture Guide</a>.
+        </p>
+        <div class="panel-links">
+          <a href="https://github.com/JangYS0/payment-idempotency-settlement">View Java 21 repository</a>
+          <a href="https://global-utils.com/en/mermaid-previewer">Mermaid Sequence Diagram Previewer</a>
+          <a href="https://global-utils.com/en/diff-checker">Semantic JSON &amp; Config Diff Checker</a>
+          <a href="/ko/">한국어 엔지니어링 허브 보기</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

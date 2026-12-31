@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Zero-Trust Local Sanitization for Chrome HAR 1.2, .env, JWKS & MCP Configs</title>
+  <meta name="description" content="Field-by-field credential leakage map for Chrome HAR 1.2 captures, .env files, OIDC JWKS key rotation, WebAuthn Passkey CBOR payloads, and stdio MCP configs.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Zero-Trust Local Sanitization for Chrome HAR 1.2, .env, JWKS & MCP Configs">
+  <meta property="og:description" content="Field-by-field credential leakage map for Chrome HAR 1.2 captures, .env files, OIDC JWKS key rotation, WebAuthn Passkey CBOR payloads, and stdio MCP configs.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Zero-Trust Local Sanitization for Chrome HAR 1.2, .env, JWKS & MCP Configs","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/zero-trust-har-env-mcp-security/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/" aria-current="page">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Application security guide</span>
+        <span>Updated 2026-12-31</span>
+        <span>CLIs: <a href="https://github.com/JangYS0/har-redact">har-redact</a>, <a href="https://github.com/JangYS0/nerdkit-mcp">nerdkit-mcp</a></span>
+      </div>
+      <h1>Zero-Trust Local Sanitization for HAR 1.2, .env, JWKS, Passkeys &amp; MCP Configs</h1>
+      <p>Eliminating live credential leakage during incident triage without uploading network captures, OAuth tokens, or agent configuration files to external cloud viewers.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Five Credential Leakage Paths Inside Chrome HAR 1.2 Captures</h2>
+        <p>
+          Deleting <code>Authorization: Bearer ...</code> lines in a text editor leaves live session credentials intact in four other HAR 1.2 structures:
+        </p>
+        <div tabindex="0" role="region" aria-labelledby="har-leak-caption" class="table-region" style="margin-block: 16px 24px;">
+          <table class="data-table">
+            <caption id="har-leak-caption">HAR 1.2 JSON paths containing live authentication secrets</caption>
+            <thead>
+              <tr>
+                <th scope="col">HAR JSON path</th>
+                <th scope="col">Leaked artifact</th>
+                <th scope="col">Required redaction rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="mono">entries[].request.cookies[] &amp; response.cookies[]</th>
+                <td data-label="Leaked artifact">Parsed <code>HttpOnly</code> session &amp; CSRF cookie values duplicated outside <code>headers[]</code></td>
+                <td data-label="Required redaction rule">Scrub both raw <code>Cookie</code>/<code>Set-Cookie</code> headers and every <code>cookies[].value</code></td>
+              </tr>
+              <tr>
+                <th scope="row" class="mono">entries[].request.url &amp; queryString[]</th>
+                <td data-label="Leaked artifact">OAuth <code>?code=</code>, magic-link tokens, signed S3 URLs, Basic Auth <code>user:pass@host</code>, and URL <code>#access_token</code></td>
+                <td data-label="Required redaction rule">Parse URL + <code>queryString[]</code> together and mask sensitive keys &amp; userinfo</td>
+              </tr>
+              <tr>
+                <th scope="row" class="mono">entries[].request.postData.text</th>
+                <td data-label="Leaked artifact">GraphQL mutation variables, <code>x-www-form-urlencoded</code> passwords, and <code>client_secret</code></td>
+                <td data-label="Required redaction rule">Recursively parse JSON and URL-encoded bodies while keeping payload byte sizes</td>
+              </tr>
+              <tr>
+                <th scope="row" class="mono">entries[].response.content.text</th>
+                <td data-label="Leaked artifact">Newly minted <code>access_token</code>, <code>refresh_token</code>, and API keys returned by <code>/oauth/token</code></td>
+                <td data-label="Required redaction rule">Redact token keys inside JSON responses while preserving waterfall <code>timings</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cmd-strip">
+          <code>npx har-redact ./incident.har -o ./incident.sanitized.har</code>
+          <button class="copy-btn" type="button" data-copy="npx har-redact ./incident.har -o ./incident.sanitized.har">Copy</button>
+        </div>
+
+        <h2>2. OIDC JWKS Rotation, WebAuthn Passkeys &amp; CSP Hardening</h2>
+        <p>
+          During OIDC signing-key rotation or FIDO2 Passkey rollout, pasting production tokens into server-backed debuggers risks replay and compliance violations. Every inspection step can run offline via CLI or browser WebCrypto:
+        </p>
+        <ul>
+          <li><strong>Network Waterfall &amp; Secret Redaction:</strong> Drop raw captures into <a href="https://global-utils.com/en/har-analyzer">NerdKit HAR Waterfall Analyzer &amp; Redactor</a> (or <a href="https://global-utils.com/ko/har-analyzer">한국어 HAR 분석기</a>) to inspect TTFB bottlenecks and export a scrubbed <code>.sanitized.har</code> locally.</li>
+          <li><strong>JWT, JWKS &amp; RFC 7638 Thumbprints:</strong> Audit <code>alg:none</code> and claim expiry with <a href="https://github.com/JangYS0/jwt-audit-cli">jwt-audit-cli</a>, <a href="https://global-utils.com/en/jwt-decoder">NerdKit JWT Decoder</a>, and <a href="https://global-utils.com/en/jwk-inspector">JWK &amp; Key Set Inspector</a> (computes SHA-256 thumbprints and redacts private key exponents from PEM exports). Read our <a href="https://global-utils.com/en/blog/oauth2-jwt-refresh-token-rotation-pkce-xss-csrf-defense">OAuth2 Refresh Token Rotation &amp; PKCE Defense Postmortem</a>.</li>
+          <li><strong>WebAuthn / FIDO2 CBOR &amp; COSE Decoding:</strong> Decode <code>authenticatorData</code> bitflags (<code>UP</code>, <code>UV</code>, <code>BE</code>, <code>BS</code>, <code>AT</code>) and COSE public keys in <a href="https://global-utils.com/en/passkey-inspector">NerdKit Passkey &amp; WebAuthn Inspector</a>.</li>
+          <li><strong>Content-Security-Policy &amp; MCP Config Hygiene:</strong> Lint CSP headers with <a href="https://github.com/JangYS0/csp-lint-cli">csp-lint-cli</a> / <a href="https://global-utils.com/en/csp-generator">CSP Level 3 Generator</a>, and validate <code>mcp.json</code> stdio environment secrets in <a href="https://global-utils.com/en/mcp-inspector">NerdKit MCP Config Builder &amp; JSON-RPC Inspector</a>.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Security tools">
+        <h2>Zero-trust security tools</h2>
+        <ul class="aside-list">
+          <li><a href="https://global-utils.com/en/har-analyzer">HAR Analyzer &amp; Redactor</a></li>
+          <li><a href="https://global-utils.com/en/mcp-inspector">MCP Config &amp; JSON-RPC Inspector</a></li>
+          <li><a href="https://global-utils.com/en/passkey-inspector">Passkey CBOR/COSE Inspector</a></li>
+          <li><a href="https://global-utils.com/en/jwk-inspector">JWK &amp; JWKS Thumbprint Inspector</a></li>
+          <li><a href="https://global-utils.com/en/jwt-decoder">JWT Claim Decoder</a></li>
+          <li><a href="https://global-utils.com/en/csp-generator">CSP Level 3 Generator</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

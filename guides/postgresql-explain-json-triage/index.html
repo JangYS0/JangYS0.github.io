@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PostgreSQL EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) Hotspot & ORM Migration Guide</title>
+  <meta name="description" content="Interactive PostgreSQL buffer hit/spill analyzer, temp-file external merge sort formulas, Drizzle/Prisma DDL migration pitfalls, and MyBatis SQL parameter binding.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/postgresql-explain-json-triage/">
+  <link rel="alternate" hreflang="en" href="https://jangys0.github.io/guides/postgresql-explain-json-triage/">
+  <link rel="alternate" hreflang="x-default" href="https://jangys0.github.io/guides/postgresql-explain-json-triage/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="PostgreSQL EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) Hotspot & ORM Migration Guide">
+  <meta property="og:description" content="Interactive PostgreSQL buffer hit/spill analyzer, temp-file external merge sort formulas, Drizzle/Prisma DDL migration pitfalls, and MyBatis SQL parameter binding.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/postgresql-explain-json-triage/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PostgreSQL EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) Hotspot & ORM Migration Guide","datePublished":"2026-12-31","dateModified":"2026-12-31","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/postgresql-explain-json-triage/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+        <span class="brand-sub">CLI manuals &amp; benchmarks</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM benchmark</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/" aria-current="page">PostgreSQL EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP security</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict LLM schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Database performance guide</span>
+        <span>Updated 2026-12-31</span>
+        <span>CLI: <a href="https://github.com/JangYS0/pg-explain-hotspot">JangYS0/pg-explain-hotspot</a></span>
+      </div>
+      <h1>PostgreSQL EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) Automated Hotspot Triage</h1>
+      <p>Diagnosing external merge disk spills, buffer read amplification, MVCC dead-tuple bloat, and silent type mismatches when migrating SQL DDL into Drizzle ORM or Prisma.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Interactive Buffer Hit &amp; Disk-Spill Analyzer</h2>
+        <p>
+          Always capture plans with <code>EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)</code>. Each PostgreSQL block equals <code>8,192 bytes (8 KiB)</code>, meaning <code>12,288 Temp Written Blocks</code> silently writes <code>96.0 MiB</code> to disk per query execution. Paste a JSON plan below or load a real external-merge spill sample:
+        </p>
+
+        <div class="instrument" style="margin-block: 20px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">Local EXPLAIN JSON buffer calculator</h3>
+            <button id="pg-load-spill" class="copy-btn" type="button">Load disk-spill preset</button>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="pg-json-input">EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) payload</label>
+            <textarea id="pg-json-input" spellcheck="false">[
+  {
+    "Plan": {
+      "Node Type": "Index Scan",
+      "Actual Total Time": 4.82,
+      "Actual Rows": 120,
+      "Rows Removed by Filter": 8,
+      "Shared Hit Blocks": 340,
+      "Shared Read Blocks": 12,
+      "Temp Written Blocks": 0
+    }
+  }
+]</textarea>
+          </div>
+          <div class="readout-row">
+            <div><div class="readout-label">Shared buffer hit ratio</div><div id="pg-hit-ratio" class="readout-val">96.6%</div></div>
+            <div><div class="readout-label">Temp disk spill</div><div id="pg-temp-mib" class="readout-val">0.0 MiB</div></div>
+            <div><div class="readout-label">Filter discard ratio</div><div id="pg-filter-drop" class="readout-val">6.3%</div></div>
+          </div>
+          <p id="pg-verdict" style="margin:10px 0 0; font-size:0.84rem; color:var(--ink-secondary);"></p>
+          <div class="cmd-strip">
+            <code>npx pg-explain-hotspot ./plan.json --fail-on-temp-spill</code>
+            <button class="copy-btn" type="button" data-copy="npx pg-explain-hotspot ./plan.json --fail-on-temp-spill">Copy</button>
+          </div>
+        </div>
+
+        <h2>2. Three Execution-Plan Signals That Require Immediate Indexing or Tuning</h2>
+        <ul>
+          <li><strong>Filter Discard Ratio &gt; 90%:</strong> When <code>Rows Removed by Filter</code> is orders of magnitude larger than <code>Actual Rows</code>, Postgres fetched heap pages only to throw them away. Move equality predicates first and range predicates last in a composite B-tree index, or render the full node tree in the <a href="https://global-utils.com/en/sql-explain-visualizer">NerdKit PostgreSQL EXPLAIN Flamegraph Visualizer</a>.</li>
+          <li><strong>External Merge Disk Sort / Hash Batching:</strong> When <code>Sort Space Type === "Disk"</code> or <code>Temp Written Blocks &gt; 0</code>, set transaction-local memory via <code>SET LOCAL work_mem = '64MB';</code> inside the reporting transaction rather than inflating global <code>work_mem</code> across hundreds of idle connections.</li>
+          <li><strong>Dead-Tuple Heap Fetch Spikes on Index-Only Scans:</strong> If an <code>Index Only Scan</code> still records heavy <code>Heap Fetches</code>, the visibility map is stale due to MVCC bloat. Review autovacuum scale factors in our <a href="https://global-utils.com/en/blog/postgresql-mvcc-bloat-vacuum-autovacuum-freeze-max-age">PostgreSQL MVCC Bloat &amp; Autovacuum Freeze Postmortem</a> and <a href="https://global-utils.com/en/blog/postgresql-pgvector-hnsw-memory-tuning-postmortem">pgvector HNSW Maintenance Memory Postmortem</a>.</li>
+        </ul>
+
+        <h2>3. Migrating SQL DDL to Drizzle ORM &amp; Prisma Without Type Regressions</h2>
+        <p>
+          Hand-porting legacy PostgreSQL or MySQL schemas into TypeScript ORMs routinely introduces four bugs: numeric default values emitted as numbers instead of strings in Drizzle <code>numeric({ precision, scale })</code>, ambiguous Prisma back-relations when two foreign keys reference <code>users(id)</code>, nullable columns inside composite primary keys, and unindexed UUIDv4 primary keys fragmenting B-tree leaf pages (use <a href="https://global-utils.com/en/uuid-generator">RFC 9562 UUIDv7</a> instead).
+        </p>
+        <ul>
+          <li><a href="https://global-utils.com/en/sql-to-drizzle">SQL DDL to Drizzle ORM &amp; Prisma Schema Converter</a> — parses composite primary keys, multi-FK disambiguation, and dialect types locally.</li>
+          <li><a href="https://global-utils.com/en/sql-formatter">SQL Formatter &amp; Spring/MyBatis Parameter Log Binder</a> — merges <code>Preparing:</code> and <code>Parameters:</code> log lines back into runnable SQL with literal-safe string preservation.</li>
+          <li><a href="https://global-utils.com/en/blog/postgresql-ddl-lock-stall-schema-drift-zero-downtime-migration-postmortem">Zero-Downtime PostgreSQL DDL Lock-Queue Postmortem</a> — avoiding <code>AccessExclusiveLock</code> stalls with <code>lock_timeout</code>.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Database tools">
+        <h2>Database &amp; SQL suite</h2>
+        <ul class="aside-list">
+          <li><a href="https://github.com/JangYS0/pg-explain-hotspot">GitHub: pg-explain-hotspot</a></li>
+          <li><a href="https://global-utils.com/en/sql-explain-visualizer">SQL EXPLAIN Flamegraph (EN)</a></li>
+          <li><a href="https://global-utils.com/ko/sql-explain-visualizer">SQL 실행계획 시각화 (KO)</a></li>
+          <li><a href="https://global-utils.com/en/sql-to-drizzle">SQL to Drizzle &amp; Prisma</a></li>
+          <li><a href="https://global-utils.com/en/sql-formatter">SQL Formatter &amp; MyBatis Binder</a></li>
+          <li><a href="https://global-utils.com/en/csv-json-converter">CSV / JSON Converter</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
