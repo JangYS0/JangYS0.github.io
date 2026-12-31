@@ -323,7 +323,7 @@ a:hover {
   position: static;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   inline-size: auto;
   max-inline-size: none;
   max-block-size: none;
@@ -331,6 +331,11 @@ a:hover {
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+.site-header.is-wide .site-menu a {
+  padding: 6px 10px;
+  font-size: 0.84rem;
 }
 
 .site-header.is-measuring * {
@@ -347,9 +352,17 @@ a:hover {
   border-block-end: 1px solid var(--border);
 }
 
+.hero-split > *,
+.guide-grid > *,
+.article-layout > *,
+.control-grid > *,
+.readout-row > * {
+  min-inline-size: 0;
+}
+
 @media (max-width: 920px) {
   .hero-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 28px;
     padding-block: 32px;
   }
@@ -477,7 +490,7 @@ html[lang="ko"] .article-header h1 {
 
 @media (max-width: 560px) {
   .control-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -560,7 +573,7 @@ html[lang="ko"] .article-header h1 {
 
 @media (max-width: 520px) {
   .readout-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -581,19 +594,21 @@ html[lang="ko"] .article-header h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-block-start: 12px;
   padding: 8px 12px;
+  max-inline-size: 100%;
   background-color: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  overflow-x: auto;
+  font-size: 0.77rem;
 }
 
 .cmd-strip code {
-  white-space: nowrap;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   color: var(--ink-primary);
 }
 
@@ -672,7 +687,7 @@ html[lang="ko"] .section-head h2 {
 
 @media (max-width: 860px) {
   .guide-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -830,7 +845,7 @@ html[lang="ko"] .panel-card h3 {
 
 @media (max-width: 960px) {
   .article-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
