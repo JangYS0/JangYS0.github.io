@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="/assets/site.css?v=20261231b">
+  <link rel="stylesheet" href="/assets/site.css?v=20270101a">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://jangys0.github.io/#website","url":"https://jangys0.github.io/","name":"Yunseok Jang Systems Engineering Lab","inLanguage":"en","publisher":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0","sameAs":["https://github.com/JangYS0","https://global-utils.com/en"]}},{"@type":"SoftwareSourceCode","name":"nerdkit-mcp","codeRepository":"https://github.com/JangYS0/nerdkit-mcp","programmingLanguage":"JavaScript","license":"https://opensource.org/licenses/MIT","url":"https://global-utils.com/en/mcp-inspector"}]}</script>
 </head>
 <body>
@@ -52,7 +52,7 @@
     <section class="hero-split" aria-labelledby="hero-heading">
       <div class="hero-copy">
         <div class="meta-line">
-          <span><span class="status-dot" aria-hidden="true"></span>10 zero-dependency MIT CLIs</span>
+          <span><span class="status-dot" aria-hidden="true"></span>13 zero-dependency MIT CLIs</span>
           <span>Updated 2026-12-31</span>
         </div>
         <h1 id="hero-heading">Deterministic local diagnostics for backend, database, and AI infrastructure engineers</h1>
@@ -144,7 +144,7 @@
     <section id="cli-catalog" class="section-block" aria-labelledby="catalog-heading">
       <div class="section-head">
         <h2 id="catalog-heading">Open-source CLI &amp; MCP server reference matrix</h2>
-        <p>All 10 Node.js tools run offline without external runtime packages and mirror the exact client-side engines powering <a href="https://global-utils.com/en">global-utils.com</a>.</p>
+        <p>All 13 Node.js tools run offline without external runtime packages and mirror the exact client-side engines powering <a href="https://global-utils.com/en">global-utils.com</a>.</p>
       </div>
 
       <div tabindex="0" role="region" aria-labelledby="cli-table-caption" class="table-region">
@@ -219,6 +219,24 @@
               <td data-label="Primary diagnostic check">Scans Next.js Edge Middleware and Cloudflare Workers bundles for unsupported Node-only <code>crypto</code>, <code>fs</code>, and <code>Buffer</code> calls</td>
               <td data-label="Browser companion"><a href="https://global-utils.com/en/passkey-inspector">WebAuthn Passkey CBOR Inspector</a> &amp; <a href="https://global-utils.com/en/base64-converter">Base64URL Codec</a></td>
             </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/sql-to-drizzle-cli">sql-to-drizzle-cli</a></th>
+              <td data-label="Domain">ORM / DDL</td>
+              <td data-label="Primary diagnostic check">Converts PostgreSQL/MySQL DDL into Drizzle ORM TypeScript &amp; Prisma models with string numeric defaults and multi-FK disambiguation</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/sql-to-drizzle">SQL to Drizzle ORM &amp; Prisma Converter</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/compose-to-k8s-cli">compose-to-k8s-cli</a></th>
+              <td data-label="Domain">Kubernetes</td>
+              <td data-label="Primary diagnostic check">Translates Docker Compose services to K8s Deployments &amp; ClusterIP Services with <code>/bin/sh -c</code> wrapping and binary <code>Mi</code>/<code>Gi</code> units</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/docker-to-k8s">Docker Compose to Kubernetes Converter</a></td>
+            </tr>
+            <tr>
+              <th scope="row"><a class="mono" href="https://github.com/JangYS0/tailwind-oklch-cli">tailwind-oklch-cli</a></th>
+              <td data-label="Domain">Design Tokens</td>
+              <td data-label="Primary diagnostic check">Generates perceptually uniform Tailwind CSS v4 <code>@theme</code> 50–950 OKLCH palettes with binary sRGB gamut clamping &amp; WCAG 2.1 contrast</td>
+              <td data-label="Browser companion"><a href="https://global-utils.com/en/tailwind-v4-theme">Tailwind v4 OKLCH Studio</a> &amp; <a href="https://global-utils.com/en/contrast-checker">Contrast Checker</a></td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -287,6 +305,37 @@
           </div>
         </article>
       </div>
+      <div class="guide-grid" style="margin-block-start: 20px;">
+        <article class="panel-card">
+          <h3><a href="/guides/tailwind-v4-oklch-wcag-color-science/">Tailwind CSS v4 OKLCH Gamut Clamping &amp; WCAG 2.1 Contrast Math</a></h3>
+          <p>Interactive sRGB-to-OKLCH 50–950 palette generator preventing high-lightness hue shifts and HSL contrast regressions across tenant brand hues.</p>
+          <div class="panel-links">
+            <a href="/guides/tailwind-v4-oklch-wcag-color-science/">Open guide</a>
+            <a href="https://global-utils.com/en/tailwind-v4-theme">Tailwind v4 OKLCH Studio</a>
+            <a href="https://global-utils.com/en/contrast-checker">WCAG Contrast Checker</a>
+          </div>
+        </article>
+        <div class="guide-stack">
+          <article class="panel-card">
+            <h3><a href="/guides/cron-systemd-timezone-dst-traps/">POSIX Crontab &amp; Kubernetes CronJob Production Traps</a></h3>
+            <p>Live 5-field Cron linter catching Day-of-Month + Day-of-Week OR-union misfires, uneven step intervals, and UTC drift.</p>
+            <div class="panel-links">
+              <a href="/guides/cron-systemd-timezone-dst-traps/">Open guide</a>
+              <a href="https://global-utils.com/en/cron-explainer">Cron Explainer</a>
+              <a href="https://global-utils.com/en/cron-generator">Cron Generator</a>
+            </div>
+          </article>
+          <article class="panel-card">
+            <h3><a href="/guides/webauthn-passkey-cbor-cose-forensics/">WebAuthn Passkey authenticatorData Bitflags, CBOR &amp; COSE</a></h3>
+            <p>Interactive 37-byte header decoder for synced Passkey backup flags (BE/BS), zero signCount rules, and COSE public keys.</p>
+            <div class="panel-links">
+              <a href="/guides/webauthn-passkey-cbor-cose-forensics/">Open guide</a>
+              <a href="https://global-utils.com/en/passkey-inspector">Passkey Inspector</a>
+              <a href="https://global-utils.com/en/curl-converter">cURL Converter</a>
+            </div>
+          </article>
+        </div>
+      </div>
     </section>
 
     <section class="section-block" aria-labelledby="ref-arch-heading" style="border-block-end:0;">
@@ -323,6 +372,6 @@
       </div>
     </div>
   </footer>
-  <script src="/assets/site.js?v=20261231b" defer></script>
+  <script src="/assets/site.js?v=20270101a" defer></script>
 </body>
 </html>

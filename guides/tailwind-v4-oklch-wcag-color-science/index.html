@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tailwind CSS v4 OKLCH Gamut Clamping & WCAG 2.1 Contrast Math Specification</title>
+  <meta name="description" content="Interactive sRGB HEX to OKLCH 50-950 ramp generator, 18-step binary gamut clamping to prevent hue shifts, and WCAG 2.1 AA/AAA design token pairing formulas.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/tailwind-v4-oklch-wcag-color-science/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Tailwind CSS v4 OKLCH Gamut Clamping & WCAG 2.1 Contrast Math Specification">
+  <meta property="og:description" content="Interactive sRGB HEX to OKLCH 50-950 ramp generator, 18-step binary gamut clamping to prevent hue shifts, and WCAG 2.1 AA/AAA design token pairing formulas.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/tailwind-v4-oklch-wcag-color-science/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20270101a">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Tailwind CSS v4 OKLCH Gamut Clamping & WCAG 2.1 Contrast Math Specification","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/tailwind-v4-oklch-wcag-color-science/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">Postgres EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/guides/tailwind-v4-oklch-wcag-color-science/" aria-current="page">OKLCH & WCAG</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Design systems &amp; color science</span>
+        <span>Updated 2027-01-01</span>
+        <span>CLI: <a href="https://github.com/JangYS0/tailwind-oklch-cli">JangYS0/tailwind-oklch-cli</a></span>
+      </div>
+      <h1>Perceptually Uniform Tailwind CSS v4 Palettes: OKLCH Gamut Clamping &amp; WCAG Math</h1>
+      <p>Why HSL lightness breaks button contrast across tenant brand hues, and how binary-searched sRGB chroma clamping eliminates hue shifts at 50–200 and 800–950 stops.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Interactive OKLCH 50–900 Ramp &amp; WCAG Contrast Tester</h2>
+        <p>Enter any 6-digit brand hex color below to compute its Björn Ottosson OKLab hue angle, binary-clamped sRGB stops, and WCAG 2.1 contrast ratios against white text (<code>#ffffff</code>):</p>
+
+        <div class="instrument" style="margin-block: 20px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">Binary-clamped OKLCH token preview</h3>
+            <span class="instrument-tag">sRGB gamut-safe</span>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="oklch-seed-input">Brand seed color (#HEX)</label>
+            <input id="oklch-seed-input" type="text" value="#1d4ed8">
+          </div>
+          <div id="oklch-strip" style="display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--border);margin-block-end:14px;"></div>
+          <div class="readout-row">
+            <div><div class="readout-label">OKLCH hue angle</div><div id="oklch-hue-val" class="readout-val">-</div></div>
+            <div><div class="readout-label">600 vs #fff (AA 4.5)</div><div id="oklch-600-cr" class="readout-val">-</div></div>
+            <div><div class="readout-label">700 vs #fff (AAA 7.0)</div><div id="oklch-700-cr" class="readout-val">-</div></div>
+          </div>
+          <div class="cmd-strip">
+            <code>npx tailwind-oklch-cli "#1d4ed8" --name brand</code>
+            <button class="copy-btn" type="button" data-copy='npx tailwind-oklch-cli "#1d4ed8" --name brand'>Copy</button>
+          </div>
+        </div>
+
+        <h2>2. Relative Luminance vs Perceptual Lightness</h2>
+        <p>
+          WCAG 2.1 contrast is computed from linearized sRGB relative luminance <code>Y = 0.2126 R + 0.7152 G + 0.0722 B</code>. Because HSL treats pure yellow (<code>Y = 0.928</code>) and pure blue (<code>Y = 0.072</code>) as identical <code>L = 50%</code>, swapping hues in HSL breaks button legibility. In OKLCH, locking perceptual lightness <code>L = 53%</code> at stop <code>600</code> and binary-searching maximum in-gamut chroma <code>C</code> keeps contrast predictable across every hue.
+        </p>
+        <ul>
+          <li><a href="https://global-utils.com/en/tailwind-v4-theme">NerdKit Tailwind CSS v4 OKLCH Studio</a> (<a href="https://global-utils.com/ko/tailwind-v4-theme">한국어 스튜디오</a>) — generates complete 50–950 <code>@theme</code> blocks with live UI component previews.</li>
+          <li><a href="https://global-utils.com/en/contrast-checker">WCAG 2.1 AA/AAA Contrast Checker</a> &amp; <a href="https://global-utils.com/en/color-converter">HEX / RGB / HSL / OKLCH Color Converter</a>.</li>
+          <li><a href="https://global-utils.com/en/svg-converter">SVG XSS Cleaner &amp; React/Vue Tailwind Component Generator</a> and <a href="https://global-utils.com/en/px-rem-converter">CSS Px to Rem Scale Calculator</a>.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Design engineering tools">
+        <h2>Frontend &amp; design tools</h2>
+        <ul class="aside-list">
+          <li><a href="https://github.com/JangYS0/tailwind-oklch-cli">GitHub: tailwind-oklch-cli</a></li>
+          <li><a href="https://global-utils.com/en/tailwind-v4-theme">Tailwind v4 OKLCH Studio</a></li>
+          <li><a href="https://global-utils.com/en/contrast-checker">WCAG Contrast Checker</a></li>
+          <li><a href="https://global-utils.com/en/svg-converter">SVG to React/Vue Converter</a></li>
+          <li><a href="https://global-utils.com/en/px-rem-converter">Px to Rem Calculator</a></li>
+          <li><a href="/guides/cron-systemd-timezone-dst-traps/">Cron &amp; K8s Schedule Traps</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js?v=20270101a" defer></script>
+</body>
+</html>

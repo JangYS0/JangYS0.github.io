@@ -1,6 +1,6 @@
 # Yunseok Jang (JangYS0) — Systems Engineering Lab & Open-Source CLI Hub
 
-> Technical documentation, reproducible formulas, and interactive client-side benchmarks for 10 zero-dependency MIT developer CLIs and Java 21 / Spring Boot financial payment reference architecture, paired with client-side browser diagnostics on NerdKit (https://global-utils.com).
+> Technical documentation, reproducible formulas, and interactive client-side benchmarks for 13 zero-dependency MIT developer CLIs and Java 21 / Spring Boot financial payment reference architecture, paired with client-side browser diagnostics on NerdKit (https://global-utils.com).
 
 ## Benchmarks & Architecture Guides
 
@@ -11,6 +11,10 @@
 - [OpenAPI 3.1 & Parquet Metadata to Strict LLM Tool Schemas](https://jangys0.github.io/guides/openapi-31-strict-llm-tool-schemas/): OpenAI strict:true, Gemini responseSchema, and Claude input_schema normalization plus Apache Parquet Thrift footer diagnostics.
 - [Docker Compose to Kubernetes Migration Checklist](https://jangys0.github.io/guides/docker-compose-to-kubernetes-checklist/): CMD-SHELL wrapping, binary Mi/Gi memory units, RFC 1123 volume names, Pod CIDR splitting, and ReDoS-safe Ingress rules.
 - [한국어 시스템 엔지니어링 & 오픈소스 CLI 허브](https://jangys0.github.io/ko/): Korean CLI manuals, RFC 9562 UUIDv7 timestamp decoder, and localized NerdKit tool mappings.
+
+- [Tailwind CSS v4 OKLCH Gamut Clamping & WCAG 2.1 Contrast Math](https://jangys0.github.io/guides/tailwind-v4-oklch-wcag-color-science/): sRGB-to-OKLCH 50-950 token generation with 18-step binary gamut clamping.
+- [POSIX Crontab & Kubernetes CronJob Production Traps](https://jangys0.github.io/guides/cron-systemd-timezone-dst-traps/): DOM+DOW OR-union trap detector, modulo-60 step drift, and K8s timeZone/concurrencyPolicy rules.
+- [WebAuthn & FIDO2 Passkey Binary Forensics](https://jangys0.github.io/guides/webauthn-passkey-cbor-cose-forensics/): 37-byte authenticatorData bitflag (UP/UV/BE/BS/AT/ED) decoder and synced Passkey signCount handling.
 
 ## Companion Browser Suite
 

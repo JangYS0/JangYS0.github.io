@@ -322,3 +322,171 @@ document.addEventListener('click', async (e) => {
   inp.addEventListener('input', decode);
   decode();
 })();
+
+// 5. Interactive Tailwind v4 OKLCH 50-950 Ramp & WCAG Contrast Calculator (/guides/tailwind-v4-oklch-wcag-color-science/)
+(function initOklchWidget() {
+  const inp = document.getElementById('oklch-seed-input');
+  if (!inp) return;
+
+  const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const linToSrgb = (c) => {
+    const v = Math.min(1, Math.max(0, c));
+    return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  };
+  const toHex = ([r, g, b]) =>
+    '#' + [r, g, b].map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('');
+
+  function hexRgb(hex) {
+    const c = hex.trim().replace(/^#/, '');
+    const f = c.length === 3 ? c.split('').map((x) => x + x).join('') : c;
+    if (!/^[0-9a-fA-F]{6}$/.test(f)) return null;
+    return [parseInt(f.slice(0, 2), 16) / 255, parseInt(f.slice(2, 4), 16) / 255, parseInt(f.slice(4, 6), 16) / 255];
+  }
+
+  function toOklch(rgb) {
+    const [r, g, b] = rgb.map(srgbToLin);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+    const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const b2 = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    const C = Math.sqrt(a * a + b2 * b2);
+    const H = C < 1e-4 ? 0 : ((Math.atan2(b2, a) * 180) / Math.PI + 360) % 360;
+    return { L, C, H };
+  }
+
+  function oklchLin(L, C, H) {
+    const rad = (H * Math.PI) / 180;
+    const a = C * Math.cos(rad), b = C * Math.sin(rad);
+    const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+    const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+    const s = Math.pow(L - 0.0894841775 * a - 1.291485548 * b, 3);
+    return [
+      +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ];
+  }
+
+  function clampC(L, cTarget, H) {
+    const ok = ([r, g, b]) => r >= -1e-4 && r <= 1.0001 && g >= -1e-4 && g <= 1.0001 && b >= -1e-4 && b <= 1.0001;
+    let lo = 0, hi = cTarget;
+    if (!ok(oklchLin(L, hi, H))) {
+      for (let i = 0; i < 16; i++) {
+        const mid = (lo + hi) / 2;
+        if (ok(oklchLin(L, mid, H))) lo = mid; else hi = mid;
+      }
+    } else lo = hi;
+    return { C: lo, hex: toHex(oklchLin(L, lo, H).map(linToSrgb)) };
+  }
+
+  function contrastWhite(hex) {
+    const [r, g, b] = hexRgb(hex).map(srgbToLin);
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return (1.05 / (lum + 0.05)).toFixed(2);
+  }
+
+  function render() {
+    const rgb = hexRgb(inp.value);
+    if (!rgb) return;
+    const base = toOklch(rgb);
+    const stops = [[50,0.97,0.14],[100,0.93,0.28],[200,0.87,0.5],[400,0.71,0.92],[600,0.53,0.96],[700,0.45,0.85],[900,0.30,0.55]];
+    const strip = document.getElementById('oklch-strip');
+    strip.innerHTML = '';
+    let s600 = null, s700 = null;
+    for (const [step, L, cs] of stops) {
+      const res = clampC(L, base.C < 1e-4 ? 0 : base.C * cs, base.H);
+      if (step === 600) s600 = res;
+      if (step === 700) s700 = res;
+      const cell = document.createElement('div');
+      cell.style.cssText = `flex:1;padding:10px 4px;text-align:center;font-family:var(--font-mono);font-size:0.72rem;background:${res.hex};color:${L > 0.62 ? '#0f172a' : '#ffffff'};`;
+      cell.textContent = step;
+      strip.appendChild(cell);
+    }
+    document.getElementById('oklch-hue-val').textContent = `${base.H.toFixed(1)} deg`;
+    document.getElementById('oklch-600-cr').textContent = `${contrastWhite(s600.hex)}:1`;
+    document.getElementById('oklch-700-cr').textContent = `${contrastWhite(s700.hex)}:1`;
+  }
+
+  inp.addEventListener('input', render);
+  render();
+})();
+
+// 6. Interactive 5-Field POSIX & Kubernetes Cron Trap Detector (/guides/cron-systemd-timezone-dst-traps/)
+(function initCronDetector() {
+  const inp = document.getElementById('cron-expr-input');
+  if (!inp) return;
+
+  function check() {
+    const parts = inp.value.trim().split(/\s+/);
+    const outOr = document.getElementById('cron-or-trap');
+    const outStep = document.getElementById('cron-step-trap');
+    const outMsg = document.getElementById('cron-verdict');
+
+    if (parts.length !== 5) {
+      outOr.textContent = 'Invalid';
+      outStep.textContent = `${parts.length} fields`;
+      outMsg.textContent = 'Standard POSIX & Kubernetes CronJob schedules require exactly 5 space-separated fields (min hour dom month dow).';
+      return;
+    }
+
+    const [min, , dom, , dow] = parts;
+    const hasOrTrap = dom !== '*' && dow !== '*';
+    const stepMatch = min.match(/^\*\/(\d+)$/);
+    const stepNum = stepMatch ? Number(stepMatch[1]) : null;
+    const unevenStep = stepNum && 60 % stepNum !== 0;
+
+    outOr.textContent = hasOrTrap ? 'OR Trap Active' : 'Safe';
+    outStep.textContent = unevenStep ? `Uneven (${60 % stepNum}m tail)` : 'Uniform';
+
+    const warnings = [];
+    if (hasOrTrap) {
+      warnings.push(`DOM ("${dom}") and DOW ("${dow}") are both non-wildcard: Vixie Cron & K8s evaluate them with logical OR, firing on every matching weekday AND every matching date.`);
+    }
+    if (unevenStep) {
+      warnings.push(`Minute step "*/${stepNum}" does not divide 60 evenly: runs at :00, then resets after a ${60 % stepNum}-minute gap at the top of the next hour.`);
+    }
+    outMsg.textContent = warnings.length ? warnings.join(' ') : 'Clean 5-field POSIX schedule. Pair with spec.timeZone and concurrencyPolicy: Forbid in Kubernetes.';
+  }
+
+  inp.addEventListener('input', check);
+  check();
+})();
+
+// 7. Interactive WebAuthn authenticatorData 37-Byte Bitflag Decoder (/guides/webauthn-passkey-cbor-cose-forensics/)
+(function initPasskeyFlags() {
+  const inp = document.getElementById('authdata-hex-input');
+  if (!inp) return;
+
+  function decode() {
+    const clean = inp.value.trim().replace(/\s+/g, '');
+    const outFlags = document.getElementById('pk-flags-val');
+    const outCnt = document.getElementById('pk-signcount-val');
+    const outDesc = document.getElementById('pk-flags-desc');
+
+    if (!/^[0-9a-fA-F]{74,}$/.test(clean)) {
+      outFlags.textContent = 'Need >=37B hex';
+      outCnt.textContent = '-';
+      outDesc.textContent = 'Paste at least 37 bytes (74 hex chars) of raw authenticatorData (32B rpIdHash + 1B flags + 4B signCount).';
+      return;
+    }
+
+    const flagsByte = parseInt(clean.slice(64, 66), 16);
+    const signCount = parseInt(clean.slice(66, 74), 16) >>> 0;
+    const names = [];
+    if (flagsByte & 0x01) names.push('UP (User Present)');
+    if (flagsByte & 0x04) names.push('UV (User Verified)');
+    if (flagsByte & 0x08) names.push('BE (Backup Eligible)');
+    if (flagsByte & 0x10) names.push('BS (Backed Up / Synced)');
+    if (flagsByte & 0x40) names.push('AT (Attested Cred Data)');
+    if (flagsByte & 0x80) names.push('ED (Extensions)');
+
+    outFlags.textContent = '0x' + flagsByte.toString(16).padStart(2, '0').toUpperCase();
+    outCnt.textContent = String(signCount);
+    outDesc.textContent = names.length ? 'Active bitflags: ' + names.join(', ') : 'No flags set (invalid ceremony).';
+  }
+
+  inp.addEventListener('input', decode);
+  decode();
+})();

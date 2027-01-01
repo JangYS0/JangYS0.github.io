@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>WebAuthn & FIDO2 Passkey Binary Forensics: authenticatorData Flags, CBOR & COSE</title>
+  <meta name="description" content="Interactive 37-byte WebAuthn authenticatorData bitflag decoder (UP, UV, BE, BS, AT, ED), COSE alg:-7/-257/-8 key structures, and offline OIDC JWKS debugging.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/webauthn-passkey-cbor-cose-forensics/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="WebAuthn & FIDO2 Passkey Binary Forensics: authenticatorData Flags, CBOR & COSE">
+  <meta property="og:description" content="Interactive 37-byte WebAuthn authenticatorData bitflag decoder (UP, UV, BE, BS, AT, ED), COSE alg:-7/-257/-8 key structures, and offline OIDC JWKS debugging.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/webauthn-passkey-cbor-cose-forensics/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20270101a">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"WebAuthn & FIDO2 Passkey Binary Forensics: authenticatorData Flags, CBOR & COSE","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/webauthn-passkey-cbor-cose-forensics/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">Postgres EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/guides/tailwind-v4-oklch-wcag-color-science/">OKLCH & WCAG</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Cryptography &amp; authentication specification</span>
+        <span>Updated 2027-01-01</span>
+        <span>CLIs: <a href="https://github.com/JangYS0/jwt-audit-cli">jwt-audit-cli</a>, <a href="https://github.com/JangYS0/edge-crypto-check">edge-crypto-check</a></span>
+      </div>
+      <h1>Decoding WebAuthn Passkey authenticatorData Bitflags, CBOR &amp; COSE Public Keys</h1>
+      <p>Diagnosing synced multi-device Passkey backup flags (BE/BS), signCount cloning checks, RP ID hash mismatches, and COSE algorithm negotiation offline.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Interactive 37-Byte authenticatorData Header Decoder</h2>
+        <p>Every WebAuthn registration and assertion begins with a fixed 37-byte binary header: 32-byte <code>SHA-256(rpId)</code>, 1-byte <code>flags</code>, and 4-byte big-endian <code>signCount</code>. Edit the hex header below to inspect bitflags:</p>
+
+        <div class="instrument" style="margin-block: 20px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">authenticatorData bitflag &amp; signCount inspector</h3>
+            <span class="instrument-tag">W3C WebAuthn L3</span>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="authdata-hex-input">First 37+ bytes of authenticatorData (hex)</label>
+            <input id="authdata-hex-input" type="text" value="49960de5880e8c687434170f6476605b8fe4aeb9a28632c7995cf3ba831d97635d00000001">
+          </div>
+          <div class="readout-row" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div><div class="readout-label">Flags byte (offset 32)</div><div id="pk-flags-val" class="readout-val">0x5D</div></div>
+            <div><div class="readout-label">Signature counter (uint32 BE)</div><div id="pk-signcount-val" class="readout-val">1</div></div>
+          </div>
+          <p id="pk-flags-desc" style="margin:10px 0 0; font-size:0.84rem; color:var(--ink-secondary);"></p>
+        </div>
+
+        <h2>2. Why Synced Passkeys Always Report signCount = 0</h2>
+        <p>
+          Cloud-synced Passkey providers (iCloud Keychain, Google Password Manager) set <code>BE = 1</code> (Backup Eligible, bit 3) and <code>BS = 1</code> (Backed Up, bit 4) while returning a constant <code>signCount = 0</code> across devices to prevent race conditions. Relying-party backends that reject <code>newSignCount === 0</code> when <code>prevSignCount === 0</code> break multi-device Passkey sign-in; enforce monotonic counter checks strictly when <code>prevSignCount &gt; 0 || newSignCount &gt; 0</code>.
+        </p>
+        <ul>
+          <li><a href="https://global-utils.com/en/passkey-inspector">NerdKit WebAuthn &amp; Passkey CBOR/COSE Inspector</a> (<a href="https://global-utils.com/ko/passkey-inspector">한국어 패스키 인스펙터</a>) — decodes full Base64URL attestation objects, AAGUIDs, and COSE public keys in-browser.</li>
+          <li><a href="https://global-utils.com/en/jwk-inspector">OIDC JWK &amp; JWKS RFC 7638 Thumbprint Inspector</a> (<a href="https://global-utils.com/ko/jwk-inspector">한국어 JWK 인스펙터</a>) and <a href="https://global-utils.com/en/jwt-decoder">JWT Claim Decoder</a>.</li>
+          <li><a href="https://global-utils.com/en/base64-converter">Base64 &amp; Base64URL Padding-Safe Codec</a> and <a href="https://global-utils.com/en/curl-converter">cURL Multi-Language Client Generator</a>.</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Identity tools">
+        <h2>Identity &amp; crypto suite</h2>
+        <ul class="aside-list">
+          <li><a href="https://global-utils.com/en/passkey-inspector">Passkey CBOR Inspector</a></li>
+          <li><a href="https://global-utils.com/en/jwk-inspector">JWK &amp; JWKS Inspector</a></li>
+          <li><a href="https://global-utils.com/en/jwt-decoder">JWT Decoder</a></li>
+          <li><a href="https://global-utils.com/en/base64-converter">Base64 / Base64URL Codec</a></li>
+          <li><a href="https://global-utils.com/en/csp-generator">CSP Level 3 Generator</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js?v=20270101a" defer></script>
+</body>
+</html>

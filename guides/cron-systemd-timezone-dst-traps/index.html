@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>POSIX Crontab & Kubernetes CronJob Production Traps: DOM/DOW OR Logic & Timezones</title>
+  <meta name="description" content="Interactive 5-field Cron trap analyzer catching Day-of-Month + Day-of-Week OR-union bugs, uneven modulo-60 step intervals, UTC timezone drift, and overlapping batch runs.">
+  <link rel="canonical" href="https://jangys0.github.io/guides/cron-systemd-timezone-dst-traps/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="POSIX Crontab & Kubernetes CronJob Production Traps: DOM/DOW OR Logic & Timezones">
+  <meta property="og:description" content="Interactive 5-field Cron trap analyzer catching Day-of-Month + Day-of-Week OR-union bugs, uneven modulo-60 step intervals, UTC timezone drift, and overlapping batch runs.">
+  <meta property="og:url" content="https://jangys0.github.io/guides/cron-systemd-timezone-dst-traps/">
+  <meta property="og:site_name" content="Yunseok Jang Systems Lab">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/assets/site.css?v=20270101a">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"POSIX Crontab & Kubernetes CronJob Production Traps: DOM/DOW OR Logic & Timezones","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Person","name":"Yunseok Jang","url":"https://github.com/JangYS0"},"mainEntityOfPage":"https://jangys0.github.io/guides/cron-systemd-timezone-dst-traps/"}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header is-wide">
+    <div class="header-inner">
+      <a class="site-brand" href="/">
+        <span class="brand-mark">JangYS0</span>
+        <span>Systems Engineering Lab</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu">
+          <li><a href="/">Overview</a></li>
+          <li><a href="/benchmarks/llm-kv-cache-vram-2026/">LLM VRAM</a></li>
+          <li><a href="/guides/postgresql-explain-json-triage/">Postgres EXPLAIN</a></li>
+          <li><a href="/guides/zero-trust-har-env-mcp-security/">HAR & MCP</a></li>
+          <li><a href="/guides/openapi-31-strict-llm-tool-schemas/">Strict schemas</a></li>
+          <li><a href="/guides/docker-compose-to-kubernetes-checklist/">Compose to K8s</a></li>
+          <li><a href="/guides/tailwind-v4-oklch-wcag-color-science/">OKLCH & WCAG</a></li>
+          <li><a href="/ko/">한국어</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  <main id="main-content" class="shell">
+
+    <header class="article-header">
+      <div class="meta-line">
+        <span>Batch scheduling &amp; SRE specification</span>
+        <span>Updated 2027-01-01</span>
+      </div>
+      <h1>Four POSIX Crontab &amp; Kubernetes CronJob Traps That Cause Midnight Incidents</h1>
+      <p>Preventing Day-of-Month / Day-of-Week OR-union misfires, uneven step intervals, container UTC drift, and overlapping settlement jobs.</p>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose">
+        <h2>1. Interactive 5-Field Cron Trap Linter</h2>
+        <p>Test any 5-field Cron expression below (try <code>0 3 1-7 * 1</code> or <code>*/45 * * * *</code>) to check for the POSIX DOM/DOW union bug and modulo-60 step drift:</p>
+
+        <div class="instrument" style="margin-block: 20px 28px;">
+          <div class="instrument-head">
+            <h3 class="instrument-title" style="margin:0;">POSIX &amp; Kubernetes CronJob schedule auditor</h3>
+            <span class="instrument-tag">5-field syntax</span>
+          </div>
+          <div class="field" style="margin-block-end: 12px;">
+            <label for="cron-expr-input">Cron schedule expression</label>
+            <input id="cron-expr-input" type="text" value="0 3 1-7 * 1">
+          </div>
+          <div class="readout-row" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div><div class="readout-label">DOM + DOW union check</div><div id="cron-or-trap" class="readout-val">-</div></div>
+            <div><div class="readout-label">Minute modulo-60 step</div><div id="cron-step-trap" class="readout-val">-</div></div>
+          </div>
+          <p id="cron-verdict" style="margin:10px 0 0; font-size:0.84rem; color:var(--ink-secondary);"></p>
+        </div>
+
+        <h2>2. Production Kubernetes CronJob Hardening Template</h2>
+        <pre><code>apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ledger-settlement
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Seoul"          # Explicit IANA timezone (K8s 1.27+)
+  concurrencyPolicy: Forbid       # Never overlap unfinished batch pods
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3</code></pre>
+
+        <ul>
+          <li><a href="https://global-utils.com/en/cron-explainer">NerdKit Natural-Language Cron Explainer</a> (<a href="https://global-utils.com/ko/cron-explainer">한국어 Cron 해석기</a>) — previews the exact next 10 execution timestamps across timezones.</li>
+          <li><a href="https://global-utils.com/en/cron-generator">Interactive 5-Field &amp; 6-Field Cron Expression Builder</a> (<a href="https://global-utils.com/ko/cron-generator">한국어 Cron 생성기</a>).</li>
+          <li><a href="https://global-utils.com/en/timestamp-converter">Unix Epoch Millisecond &amp; ISO-8601 Timezone Converter</a> (<a href="https://global-utils.com/ko/timestamp-converter">타임스탬프 변환기</a>).</li>
+        </ul>
+      </article>
+
+      <aside class="aside-box" aria-label="Scheduling tools">
+        <h2>Scheduling &amp; time tools</h2>
+        <ul class="aside-list">
+          <li><a href="https://global-utils.com/en/cron-explainer">Cron Explainer (EN)</a></li>
+          <li><a href="https://global-utils.com/ko/cron-explainer">Cron 표현식 해석기 (KO)</a></li>
+          <li><a href="https://global-utils.com/en/cron-generator">Cron Generator</a></li>
+          <li><a href="https://global-utils.com/en/timestamp-converter">Epoch Timestamp Converter</a></li>
+          <li><a href="/guides/webauthn-passkey-cbor-cose-forensics/">WebAuthn Passkey Forensics</a></li>
+        </ul>
+      </aside>
+    </div>
+
+  </main>
+  <footer class="site-footer shell">
+    <div class="footer-grid">
+      <div>
+        Maintained by Yunseok Jang (<a href="https://github.com/JangYS0">github.com/JangYS0</a>). MIT-licensed CLI tools paired with client-side browser diagnostics on <a href="https://global-utils.com/en">NerdKit (global-utils.com)</a>.
+      </div>
+      <div class="footer-links">
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="https://global-utils.com/en/about">About NerdKit</a>
+        <a href="https://global-utils.com/en/contact">Contact</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/site.js?v=20270101a" defer></script>
+</body>
+</html>
